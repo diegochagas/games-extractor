@@ -164,6 +164,16 @@ class DumpPlanTest(unittest.TestCase):
         self.assertEqual(dump.pending_bundles(synced, dumped, ['textures/'], []), ['textures/b.assetbundle'])
         self.assertEqual(dump.pending_bundles(synced, dumped, [], ['textures/']), ['effect/c.assetbundle'])
 
+    def test_sprite_bundle_finds_its_atlas_bundle(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sprites = os.path.join(tmp, 'ui', 'sprites', 'languageres', 'main', 'main_bundle.assetbundle')
+            atlas = os.path.join(tmp, 'ui', 'atlas', 'languageres', 'main', 'main_bundle.assetbundle')
+            self.assertIsNone(dump.atlas_partner(sprites))  # no atlas bundle on disk
+            os.makedirs(os.path.dirname(atlas))
+            open(atlas, 'wb').close()
+            self.assertEqual(dump.atlas_partner(sprites), atlas)
+            self.assertIsNone(dump.atlas_partner(atlas))  # only sprite bundles have a partner
+
     def test_file_names(self):
         self.assertEqual(dump.safe_name('a/b\\c\nd', 'x'), 'abcd')
         self.assertEqual(dump.safe_name('', 'Texture2D_7'), 'Texture2D_7')

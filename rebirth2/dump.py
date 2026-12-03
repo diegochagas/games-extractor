@@ -10,6 +10,8 @@ into OUT_DIR/textures/hero/heroshowcard/:
   TextAsset -> NAME.txt / .bytes      AudioClip -> NAME.wav (as decoded by fmod)
 OUT_DIR/.dumped.json remembers the MD5 of every bundle already dumped, so a rerun only reads the
 bundles a sync changed. The textures are ASTC with alpha: nothing to merge, unlike the first game.
+A bundle under `ui/sprites/` may hold only the sprites, with their texture in the bundle of the same
+path under `ui/atlas/`: that one is loaded beside it, so the sprites can be cut out.
 """
 import json
 import os
@@ -24,6 +26,7 @@ import cdn  # noqa: E402
 DEFAULT_TYPES = ('Texture2D', 'Sprite', 'TextAsset', 'AudioClip')
 STATE_FILE = '.dumped.json'
 ERRORS_FILE = 'errors.txt'
+SPRITES_DIR, ATLAS_DIR = f'ui{os.sep}sprites{os.sep}', f'ui{os.sep}atlas{os.sep}'
 
 
 def safe_name(name: str | None, fallback: str) -> str:
@@ -82,14 +85,31 @@ def export_audio(clip, out: str, name: str, used: set[str]) -> int:
     return count
 
 
+def atlas_partner(path: str) -> str | None:
+    """'…/ui/sprites/x/main_bundle.assetbundle' -> '…/ui/atlas/x/main_bundle.assetbundle' when that file exists."""
+    head, found, tail = path.rpartition(SPRITES_DIR)
+    partner = head + ATLAS_DIR + tail
+    return partner if found and os.path.exists(partner) else None
+
+
+def load_objects(path: str, types: tuple[str, ...]) -> list:
+    """The objects of PATH of the wanted types; its atlas partner is loaded too, only to resolve textures."""
+    import UnityPy
+    with open(path, 'rb') as f:
+        env = UnityPy.load(bundle.strip_decoy(f.read()))
+    objects = [o for o in env.objects if o.type.name in types]
+    partner = atlas_partner(path)
+    if partner:
+        with open(partner, 'rb') as f:
+            env.load_file(bundle.strip_decoy(f.read()), name=os.path.basename(partner) + '.atlas')
+    return objects
+
+
 def dump_bundle(job: tuple[str, str, tuple[str, ...]]) -> tuple[int, str]:
     """(files written, error text) for one bundle; a broken bundle must not stop the run."""
     path, out, types = job
-    import UnityPy
     try:
-        with open(path, 'rb') as f:
-            env = UnityPy.load(bundle.strip_decoy(f.read()))
-        objects = [o for o in env.objects if o.type.name in types]
+        objects = load_objects(path, types)
     except Exception as e:  # noqa: BLE001 - UnityPy raises many types on a bad bundle
         return 0, f'load failed: {e}'
     if not objects:

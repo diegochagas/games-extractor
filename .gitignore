@@ -22,6 +22,8 @@ node_modules/
 *.apk
 *.abws
 *.fassets
+# Unity game files (Saint Seiya Rebirth 2)
+*.assetbundle
 # PS2 game files (Saint Seiya: The Sanctuary)
 *.afs
 *.sfd

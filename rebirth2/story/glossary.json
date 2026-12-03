@@ -1,0 +1,48 @@
+{
+ "_comment": "Chinese -> name used in the pt-BR translation of Rebirth 2. Character and technique names stay in their original Japanese form (Athena, Deathmask, Aphrodite, Pegasus Ryusei Ken), never the Brazilian dub names; world terms are kept as the series' own words (Saint, Cloth, Cosmo). Spellings of this game's Chinese transliterations were checked against RoleResourcesConfig.actorname_en. \"speakers\" entries are used only when the whole string is that name (single characters that are common words elsewhere).",
+ "speakers": {
+  "市": "Ichi", "檄": "Geki", "蛮": "Ban", "老师": "Roshi", "那智": "Nachi",
+  "？？？": "???"
+ },
+ "names": {
+  "星矢": "Seiya", "紫龙": "Shiryu", "冰河": "Hyoga", "瞬": "Shun", "一辉": "Ikki",
+  "城户沙织": "Kido Saori", "沙织小姐": "senhorita Saori", "沙织": "Saori", "雅典娜": "Athena", "城户光政": "Kido Mitsumasa",
+  "辰巳": "Tatsumi", "星华": "Seika", "美穗": "Miho", "春丽": "Shunrei", "邪武": "Jabu",
+  "贵鬼": "Kiki", "魔铃": "Marin", "莎尔娜": "Shaina", "珍妮": "June", "卡西欧士": "Cassios",
+  "水晶圣斗士": "Crystal Saint", "米斯迪": "Misty", "亚鲁哥路": "Algol", "摩西斯": "Moses", "亚狄里安": "Asterion",
+  "基米安": "Jamian", "特里密": "Ptolemy", "亚路比奥尼": "Albiore", "欧路菲": "Orphée", "杜格拉斯": "Docrates",
+  "古路迪": "Guilty", "穆": "Mu", "阿鲁迪巴": "Aldebaran", "撒加": "Saga", "加隆": "Kanon",
+  "迪斯马斯克": "Deathmask", "艾欧利亚": "Aiolia", "沙加": "Shaka", "童虎": "Dohko", "米罗": "Milo",
+  "艾俄洛斯": "Aiolos", "修罗": "Shura", "卡妙": "Camus", "阿布罗狄": "Aphrodite", "史昂": "Shion",
+  "教皇亚历士": "Kyoko Arles", "教皇": "Kyoko", "邪恶的化身·撒加": "Saga, a encarnação do mal", "暗黑天马": "Black Pegasus", "暗黑天龙": "Black Dragon",
+  "暗黑天鹅": "Black Swan", "暗黑仙女": "Black Andromeda", "暗黑凤凰": "Black Phoenix", "波塞冬": "Poseidon", "朱利安·梭罗": "Julian Solo",
+  "朱利安": "Julian", "狄蒂丝": "Thetis", "拜安": "Baian", "卡萨": "Caça", "库利修纳": "Krishna",
+  "伊奥": "Io", "艾撒": "Isaac", "苏兰特": "Sorrento", "希露达": "Hilda", "弗莱娅": "Freya",
+  "芙蕾雅": "Freya", "捷克弗里德": "Siegfried", "哈根": "Hagen", "德尔鲁": "Thor", "菲路": "Fenrir",
+  "阿比力彼": "Alberich", "米伊美": "Mime", "米梅": "Mime", "希度": "Syd", "巴度": "Bud",
+  "奥丁": "Odin", "洛基": "Loki", "奥丁星矢": "Seiya do Odin Robe", "传说中的": "Lendário", "邪神": "Deus Maligno", "觉醒": "Desperto", "哈迪斯": "Hades", "潘多拉": "Pandora",
+  "休普诺斯": "Hypnos", "达纳托斯": "Thanatos", "拉达曼迪斯": "Rhadamanthys", "艾亚格斯": "Aiacos", "米诺斯": "Minos",
+  "帕雷达因": "Valentine", "尼欧贝": "Niobe", "莱密": "Raimi", "杰甘特": "Gigant", "吉罗斯": "Zelos",
+  "丘布": "Cube", "库恩": "Queen", "库顿": "Gordon", "西路费特": "Sylphid", "佛雷杰亚斯": "Phlegyas",
+  "卡隆": "Charon", "罗尼": "Rune", "法拉奥": "Pharaoh", "缪": "Myu", "骸骨": "Skeleton",
+  "艾莉丝": "Eris", "渣加": "Jagger", "贾欧": "Jaō", "贝烈尼凯": "Berenike", "亚多拉斯": "Atlas",
+  "阿贝尔": "Abel", "弗雷": "Frey", "多路巴": "Dolbar", "天马座": "Pegasus", "天龙座": "Dragon",
+  "天鹅座": "Cygnus", "仙女座": "Andromeda", "凤凰座": "Phoenix", "白羊座": "Aries", "金牛座": "Taurus",
+  "双子座": "Gemini", "巨蟹座": "Cancer", "狮子座": "Leo", "处女座": "Virgo", "天秤座": "Libra",
+  "天蝎座": "Scorpio", "射手座": "Sagittarius", "摩羯座": "Capricorn", "水瓶座": "Aquarius", "双鱼座": "Pisces",
+  "黄金圣斗士": "Gold Saint", "白银圣斗士": "Silver Saint", "青铜圣斗士": "Bronze Saint", "暗黑圣斗士": "Black Saint", "圣斗士": "Saint",
+  "冥斗士": "Specter", "海斗士": "Marina", "海将军": "General Marina", "神斗士": "God Warrior", "黄金圣衣": "Gold Cloth",
+  "神圣衣": "God Cloth", "圣衣": "Cloth", "冥衣": "Surplice", "鳞衣": "Scale", "神斗衣": "God Robe",
+  "小宇宙": "Cosmo", "第七感": "Sétimo Sentido", "第八感": "Oitavo Sentido", "圣域": "Santuário", "仙宫": "Asgard",
+  "冥界": "Meikai", "极乐净土": "Elysion", "叹息之墙": "Muro das Lamentações", "十二宫": "Doze Casas"
+ },
+ "techniques": {
+  "天马流星拳": "Pegasus Ryusei Ken", "天马彗星拳": "Pegasus Suisei Ken", "天马回旋碎击拳": "Pegasus Rolling Crush", "庐山升龙霸": "Rozan Shoryu Ha", "庐山百龙霸": "Rozan Hyakuryu Ha",
+  "庐山亢龙霸": "Rozan Koryu Ha", "钻石星尘": "Diamond Dust", "极光处刑": "Aurora Execution", "曙光女神之宽恕": "Aurora Execution", "星云锁链": "Nebula Chain",
+  "星云风暴": "Nebula Storm", "凤凰幻魔拳": "Hoo Genma Ken", "凤翼天翔": "Hoyoku Tensho", "星光灭绝": "Starlight Extinction", "水晶墙": "Crystal Wall",
+  "巨型号角": "Great Horn", "银河星爆": "Galaxian Explosion", "异次元空间": "Another Dimension", "幻胧魔皇拳": "Genro Mao Ken", "积尸气冥界波": "Sekishiki Meikai Ha",
+  "闪电光速拳": "Lightning Bolt", "闪电离子拳": "Lightning Plasma", "天舞宝轮": "Tenbu Horin", "天魔降伏": "Tenma Kofuku", "六道轮回": "Rikudo Rinne",
+  "猩红毒针": "Scarlet Needle", "安达里士": "Antares", "圣剑": "Excalibur", "皇家恶魔玫瑰": "Royal Demon Rose", "雅典娜的惊叹": "Athena Exclamation",
+  "黄金三角": "Golden Triangle"
+ }
+}

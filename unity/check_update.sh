@@ -10,7 +10,10 @@ OUT="${REBIRTH_OUT:-$HOME/Downloads/Saint Seiya Rebirth}"
 MANIFEST="$OUT/dump/apk/GameRes.manifest"
 [ -f "$MANIFEST" ] || { echo "no dump in $OUT (run build.sh once first)"; exit 2; }
 python3 "$HERE/cdn.py" server | grep -E "newest tag|app version"
-if python3 "$HERE/cdn.py" sync "$OUT/cdn" "$MANIFEST" --only config/config --workers 1 | grep -q " ok "; then
+# cdn.py sync ends with its counts, e.g. {'ok': 1, 'skip': 0, 'missing': 0}: 'ok' counts the bundles downloaded.
+# (Until 2026-12-03 this looked for " ok ", which sync never prints, so a new bundle was fetched and reported as NO CHANGE.)
+SYNCED="$(python3 "$HERE/cdn.py" sync "$OUT/cdn" "$MANIFEST" --only config/config --workers 1)"
+if printf '%s\n' "$SYNCED" | grep -Eq "'ok': [1-9]"; then
   echo "UPDATED: a new config/config.fassets is on the CDN"
   exit 0
 fi

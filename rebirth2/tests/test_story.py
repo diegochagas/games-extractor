@@ -43,7 +43,7 @@ def make_dump(tmp):
     return story
 
 
-class FakeOllama:
+class FakeModel:
     """Stands in for the model: answers every item with 'PT<i>', leaving Chinese in the items listed in `lazy`."""
 
     def __init__(self, lazy=()):
@@ -79,14 +79,14 @@ class StoryDumpTest(unittest.TestCase):
 
 class TranslateTest(unittest.TestCase):
     def setUp(self):
-        self.real_ollama = translate_ptbr.shared.ollama
+        self.real_ask_model = translate_ptbr.shared.ask_model
 
     def tearDown(self):
-        translate_ptbr.shared.ollama = self.real_ollama
+        translate_ptbr.shared.ask_model = self.real_ask_model
 
     def test_run_caches_by_text_and_skips_the_model_for_names(self):
-        fake = FakeOllama(lazy=('怎么会……',))
-        translate_ptbr.shared.ollama = fake
+        fake = FakeModel(lazy=('怎么会……',))
+        translate_ptbr.shared.ask_model = fake
         with tempfile.TemporaryDirectory() as tmp:
             make_dump(tmp)
             translate_ptbr.run(tmp, batch=10)

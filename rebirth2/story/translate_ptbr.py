@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-"""zh -> pt-BR translation of the Rebirth 2 story dump with a local Ollama model, cached per string.
+"""zh -> pt-BR translation of the Rebirth 2 story dump with the AI server's LLM, cached per string.
 
 usage: translate_ptbr.py run DUMP [--batch N] [--limit N]    translate what is not cached yet
        translate_ptbr.py check DUMP                           exit 1 while strings are missing
        translate_ptbr.py status DUMP                          how many strings are done
 
-Same cache and Ollama plumbing as the first game (`unity/story/translate.py`, imported from there):
+Same cache and AI server plumbing as the first game (`unity/story/translate.py`, imported from there):
 DUMP/text/translation/pt-BR.json = {hash of the Chinese text: pt-BR}, so a game update only costs
 the new lines. What differs is the naming rule: here characters and techniques keep their original
 Japanese names (`glossary.json`), not the Brazilian dub's. A string that is exactly a glossary
 name is not sent to the model at all.
-Environment: OLLAMA_URL (default http://localhost:11434), OLLAMA_MODEL (default qwen3-instruct-32k).
+Environment: AI_SERVER_URL (required, no default: base URL of the AI server's OpenAI-compatible API,
+e.g. http://HOST:PORT), LLM_MODEL (default qwen4-35b-a3b).
 """
 import importlib.util
 import json
@@ -43,7 +44,7 @@ RULES = (
 
 
 def load_first_game_translator():
-    """unity/story/translate.py as a module (cache files, Ollama call, answer parsing, glossary helpers)."""
+    """unity/story/translate.py as a module (cache files, AI server call, answer parsing, glossary helpers)."""
     spec = importlib.util.spec_from_file_location('first_game_translate', FIRST_GAME_TRANSLATOR)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -95,7 +96,7 @@ def translate_batch(items: list[tuple[str, str, str]], terms: dict[str, str]) ->
     payload = [{'i': i, 'falante': terms.get(sp, sp), 'zh': zh} for i, (_, sp, zh) in enumerate(items)]
     prompt = (f'{RULES}\n\nGlossário (chinês: nome a usar): {json.dumps(used, ensure_ascii=False)}'
               f'\n\nItens:\n{json.dumps(payload, ensure_ascii=False)}')
-    answers = shared.parse_answer(shared.ollama(prompt), len(items))
+    answers = shared.parse_answer(shared.ask_model(prompt), len(items))
     out = {}
     for i, pt in answers.items():
         pt = shared.apply_glossary(pt, terms)
@@ -129,8 +130,8 @@ def run(dump: str, batch: int = 30, limit: int | None = None) -> int:
         try:
             got = translate_chunk(todo[i:i + batch], terms)
         except (urllib.error.URLError, TimeoutError, OSError) as e:
-            # Ollama restarting or loading the model: wait and repeat the same batch
-            print(f'!! ollama: {e}; waiting {RETRY_WAIT_SECONDS} s', flush=True)
+            # AI server restarting or swapping/loading the model: wait and repeat the same batch
+            print(f'!! AI server: {e}; waiting {RETRY_WAIT_SECONDS} s', flush=True)
             time.sleep(RETRY_WAIT_SECONDS)
             continue
         cache.update(got)
@@ -158,6 +159,7 @@ def main(argv: list[str]) -> int:
         return 2
     cmd, dump = argv[0], argv[1]
     if cmd == 'run':
+        shared.server_url()  # fail before any work when AI_SERVER_URL is missing
         batch = int(argv[argv.index('--batch') + 1]) if '--batch' in argv else 30
         limit = int(argv[argv.index('--limit') + 1]) if '--limit' in argv else None
         run(dump, batch, limit)

@@ -49,7 +49,7 @@ python3 tables.py convert DUMP/lua DUMP/tables           # every table as JSON +
 venv/bin/python dump.py CDN DUMP/assets --only textures/ --only ui/ --only audio/   # PNG, text, audio; incremental
 python3 roles.py DUMP "GALLERY DIR"                      # characters by faction with their card art + index
 python3 art.py DUMP "PICTURES DIR"                       # the 2D art by category, incremental
-python3 story/story_dump.py DUMP && python3 story/translate_ptbr.py run DUMP   # story.json + pt-BR cache (Ollama)
+python3 story/story_dump.py DUMP && python3 story/translate_ptbr.py run DUMP   # story.json + pt-BR cache (AI server)
 python3 story/story_prep.py DUMP WORK && node story/build.js WORK/story_book.json WORK/docx   # the book
 build.sh                                                 # everything above, incrementally
 check_update.sh                                          # UPDATED (exit 0) / NO CHANGE (exit 1)
@@ -63,8 +63,8 @@ The other environment variables are in its header. `bundle.py list|extract|strip
 
 ## Translation
 
-`story/translate_ptbr.py` shares the cache format and the Ollama code of the first game
-(`unity/story/translate.py`, model `qwen3-instruct-32k`), but its rule is different: characters and
+`story/translate_ptbr.py` shares the cache format and the AI server code of the first game
+(`unity/story/translate.py`, model `qwen4-35b-a3b` through `AI_SERVER_URL`), but its rule is different: characters and
 techniques keep their original Japanese names (Athena, Deathmask, Aphrodite, Pegasus Ryusei Ken) and
 the series' own words stay (Saint, Cloth, Cosmo), as listed in `story/glossary.json`. A string that
 is exactly a glossary name never goes to the model. About 8,500 strings; a rerun only translates

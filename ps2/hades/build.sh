@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # Gallery and story book of Saint Seiya: The Hades from the dump made by extract.sh. The story text
 # of the disc is English (with Japanese, French, Italian, Spanish): the book is in Portuguese, translated
-# by the local Ollama model (story/translate.py, cached per line) and reviewed by hand (story/fixes.json).
+# by the AI server's LLM (story/translate.py, cached per line) and reviewed by hand (story/fixes.json).
 #
 # usage: build.sh [--story-only]
 # env:
 #   HADES_OUT    dump folder (default ~/Downloads/Saint Seiya - The Hades (PS2))
 #   HADES_WORK   work folder with node_modules (docx@8) and the image cache (default ~/.cache/hades-story)
 #   DOCX_ODT     the image-skills docx-odt-convert script (default: a image-skills checkout next to this repo)
-#   OLLAMA_MODEL translation model (default qwen3-instruct-32k)
+#   AI_SERVER_URL base URL of the AI server's OpenAI-compatible API (required for translation, no default)
+#   LLM_MODEL    translation model on the AI server (default qwen4-35b-a3b)
 set -euo pipefail
 MODE="${1:-}"
 HERE="$(cd "$(dirname "$0")" && pwd)"

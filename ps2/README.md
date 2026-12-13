@@ -105,7 +105,7 @@ Japanese, no Portuguese. The same engine and formats; what differs:
   44 main chapters (0000-0043), the three Judges (0r/0a/0m), the Saint Legend mode (1000-1010), the
   narrated digests (2000-2006). The voice file carries the speaker number (`story_NN_t05_...`;
   `eNN` = Saori, Pandora, the Old Master, Hades). `GX_MAIN.SFD` (1.8 GB) is all zeros: DVD padding.
-- `hades/story/translate.py` translates the English lines to pt-BR with a local Ollama model (cache
+- `hades/story/translate.py` translates the English lines to pt-BR with the AI server's LLM (`AI_SERVER_URL`, cache
   per line, `glossary.json` with the Brazilian names; `story.py` fixes the model's name-order slips),
   `story_prep.py` + `build.js` make three volumes with the English and Japanese under each line.
 - `hades/extract.sh`, `hades/build.sh`, `hades/organize.py`: the same pipeline and gallery layout;

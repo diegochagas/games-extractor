@@ -27,7 +27,7 @@ omega/translated.sh "GAME.iso"     # the Portuguese disc image (needs the dump a
 | `fnt.py` | **FNT** glyph caches of the game: the font only holds the characters the game's own text uses (1,215 glyphs, 64-byte entries with the fields of a sceFont glyph description, pages of 128 × 128 pixels at 4 bits, 64 cells of 16 × 16). `render` draws glyphs with a TrueType font, `build` writes the file. |
 | `psmf.py` | **PSMF** movies: packs of 2048 bytes, groups of pictures that start in a pack with the system header and a private stream 2 packet describing the group (packs where its first four pictures end, number and size of its pictures), time stamps on the first picture of a group and on every 16th after it. `replace_video` puts a new H.264 stream in the packs of the old one: same size, same clock references, sound untouched. |
 | `iso.py` | ISO 9660: lists the files and replaces one in place, or at the end of the image when it grew (directory record and volume size updated, every other file keeps its sector). |
-| `transcribe.py`, `subtitles.py` | Speech of a movie to timed segments with faster-whisper (in its own virtual environment), and segments + translation to `.srt` or to a text track of an MP4. |
+| `transcribe.py`, `subtitles.py` | Speech of a movie to timed segments with Whisper large-v3 on the AI server (`AI_SERVER_URL`, standard library only), and segments + translation to `.srt` or to a text track of an MP4. |
 | `emu/ppsspp_run.py` | Scripted runs of PPSSPP (Flatpak) inside a nested X server (Xephyr): waits, key presses, screenshots. The desktop keeps its keyboard and focus. |
 
 Writers: `btx.write` (new strings in a table), `pac.build` (a container with some files replaced,

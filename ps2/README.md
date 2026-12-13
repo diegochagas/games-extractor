@@ -3,8 +3,8 @@
 Written for **Saint Seiya: The Sanctuary** and reused for **Saint Seiya: The Hades** (see the end). The Sanctuary (聖闘士星矢 聖域十二宮編, Dimps / Bandai, 2005), from the
 **Brazilian disc** (`SLPS_254.76` v1.02, NTSC): the one with the Portuguese dub by the classic cast and
 every text in Portuguese. Everything runs on Linux with Python 3 (Pillow), `7z`, `ffmpeg` and Node +
-`docx@8` for the book; the transcription of the voices uses faster-whisper in its own virtual
-environment (`psp/transcribe.py`). The ISO is only read; every result goes to
+`docx@8` for the book; the transcription of the voices uses Whisper large-v3 on the AI server
+(`psp/transcribe.py`, `AI_SERVER_URL`). The ISO is only read; every result goes to
 `~/Downloads/Saint Seiya - The Sanctuary (PS2)/`.
 
 ```bash
@@ -47,7 +47,7 @@ sanctuary/build.sh                  # gallery folders + the three volumes of the
   with the speaker in the name, `Vozes/Batalha` by fighter, `Vozes/Modo Mestre`, `Vozes/Outras`,
   `Efeitos` = the sound banks), `Modelos 3D` (the `.glb` files). Identical duplicate voices are copied once.
 - `story/transcript.py`, `story/review.py`, `story/fixes.json` – the story as text: every voice of every
-  scene transcribed twice with faster-whisper (Portuguese; the second pass seeded with the names of the
+  scene transcribed twice with Whisper large-v3 (faster-whisper, on the laptop then; now the AI server) (Portuguese; the second pass seeded with the names of the
   game through `psp/transcribe.py --prompt`), the speaker from the file name, the recogniser's slips
   fixed by a glossary, `review.py` listing the lines where the two passes disagree, and `fixes.json`
   holding the 170-odd lines corrected by hand after reading all 859 in context (the two scenes that

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""zh -> pt-BR translation of the story dump with a local Ollama model, cached per string.
+"""zh -> pt-BR translation of the story dump with the AI server's LLM, cached per string.
 
 usage: translate.py run DUMP [--model NAME] [--batch N] [--limit N]    translate what is not cached yet
        translate.py check DUMP                                          report missing / suspicious entries
@@ -9,7 +9,8 @@ Cache: DUMP/text/translation/pt-BR.json = {sha1 of the Chinese text: pt-BR}. Key
 not by table id, so a new CDN config only translates the lines that are really new, and a line
 repeated in several levels is translated once. `glossary.json` (names, techniques) is given to
 the model and applied again at the end on any name that was left in Chinese.
-Environment: OLLAMA_URL (default http://localhost:11434), OLLAMA_MODEL (default qwen3-instruct-32k).
+Environment: AI_SERVER_URL (required, no default: base URL of the AI server's OpenAI-compatible API,
+e.g. http://HOST:PORT), LLM_MODEL (default qwen4-35b-a3b; GET $AI_SERVER_URL/v1/models lists the ids).
 """
 import hashlib
 import json
@@ -25,8 +26,8 @@ sys.path.insert(0, HERE)
 import story_dump  # noqa: E402
 
 CJK = re.compile(r'[一-鿿]')
-OLLAMA = os.environ.get('OLLAMA_URL', 'http://localhost:11434')
-MODEL = os.environ.get('OLLAMA_MODEL', 'qwen3-instruct-32k')
+AI_SERVER_ENV = 'AI_SERVER_URL'
+MODEL = os.environ.get('LLM_MODEL', 'qwen4-35b-a3b')
 TAGS = re.compile(r'\[[0-9A-Fa-f]{6,8}\]|\[-\]|\[/?[bi]\]')
 
 RULES = (
@@ -88,12 +89,42 @@ def apply_glossary(text, glossary):
     return text
 
 
-def ollama(prompt, model=MODEL, timeout=900):
-    req = urllib.request.Request(f'{OLLAMA}/api/generate', data=json.dumps({
-        'model': model, 'prompt': prompt, 'stream': False, 'format': 'json',
-        'options': {'temperature': 0.2, 'num_predict': 4000}}).encode(), headers={'Content-Type': 'application/json'})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.load(r)['response']
+def server_url() -> str:
+    """Base URL of the AI server from AI_SERVER_URL; exits with a clear message when it is unset.
+
+    No default on purpose: the repo never carries a real host. Example: 'http://HOST:PORT'.
+    """
+    url = os.environ.get(AI_SERVER_ENV, '').strip().rstrip('/')
+    if not url:
+        sys.exit(f'{AI_SERVER_ENV} is not set: export the base URL of the AI server (e.g. http://HOST:PORT)')
+    return url
+
+
+def chat_request(prompt: str, model: str) -> urllib.request.Request:
+    """POST /v1/chat/completions with one user message, thinking off."""
+    # No response_format: {"type": "json_object"} makes Qwen4 squash the requested JSON list into
+    # one object with duplicate keys (parse_answer then finds 1 item). Without it the list comes back.
+    body = {'model': model, 'messages': [{'role': 'user', 'content': prompt}], 'temperature': 0.2,
+            'max_tokens': 4000, 'chat_template_kwargs': {'enable_thinking': False}}
+    return urllib.request.Request(f'{server_url()}/v1/chat/completions', data=json.dumps(body).encode(),
+                                  headers={'Content-Type': 'application/json'})
+
+
+def answer_text(reply: dict) -> str:
+    """choices[0].message.content of a chat completion, or ValueError showing the reply."""
+    try:
+        content = reply['choices'][0]['message']['content']
+    except (KeyError, IndexError, TypeError):
+        content = None
+    if not isinstance(content, str):
+        raise ValueError(f'chat completion without choices[0].message.content text: {json.dumps(reply)[:300]}')
+    return content
+
+
+def ask_model(prompt: str, model: str = MODEL, timeout: int = 900) -> str:
+    """The model's answer text to one prompt (one request; the server runs one model at a time)."""
+    with urllib.request.urlopen(chat_request(prompt, model), timeout=timeout) as r:
+        return answer_text(json.load(r))
 
 
 def parse_answer(answer, n):
@@ -137,7 +168,7 @@ def translate_batch(items, glossary, model=MODEL):
     gl = glossary_for(texts, glossary)
     payload = [{'i': i, 'falante': sp or '', 'zh': zh} for i, (_, sp, zh) in enumerate(items)]
     prompt = f"{RULES}\n\nGlossário (chinês: português): {json.dumps(gl, ensure_ascii=False)}\n\nItens:\n{json.dumps(payload, ensure_ascii=False)}"
-    answer = ollama(prompt, model)
+    answer = ask_model(prompt, model)
     got = parse_answer(answer, len(items))
     out = {}
     for i, pt in got.items():
@@ -185,7 +216,7 @@ def run(dump, model=MODEL, batch=20, limit=None):
         try:
             got = translate_batch(chunk, glossary, model)
         except (urllib.error.URLError, TimeoutError, OSError) as e:
-            print(f'!! ollama: {e}; waiting 30 s', flush=True)
+            print(f'!! AI server: {e}; waiting 30 s', flush=True)
             time.sleep(30)
             continue
         missing = [it for it in chunk if it[0] not in got]
@@ -222,6 +253,7 @@ def main(argv):
         return 2
     cmd, dump = argv[0], argv[1]
     if cmd == 'run':
+        server_url()  # fail before any work when AI_SERVER_URL is missing
         model = argv[argv.index('--model') + 1] if '--model' in argv else MODEL
         batch = int(argv[argv.index('--batch') + 1]) if '--batch' in argv else 20
         limit = int(argv[argv.index('--limit') + 1]) if '--limit' in argv else None

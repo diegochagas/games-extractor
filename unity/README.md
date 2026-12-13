@@ -47,7 +47,7 @@ python3 tables.py DUMP/assets/config/config.fassets DUMP/tables # every table as
 venv/bin/python puppet.py --all DUMP/cdn/role DUMP/puppets      # one PNG per character, idle pose
 venv/bin/python roles.py DUMP "GALLERY DIR"                     # characters by faction with icons, cards, CG + index
 python3 art.py DUMP "PICTURES DIR"                               # the other 2D art by category (cloths, CG, scenery, items...), incremental
-python3 story/story_dump.py DUMP && python3 story/translate.py run DUMP   # story.json + pt-BR cache (Ollama)
+python3 story/story_dump.py DUMP && python3 story/translate.py run DUMP   # story.json + pt-BR cache (AI server)
 python3 story/story_prep.py DUMP WORK && node story/build.js WORK/story_book.json WORK/docx   # the book
 build.sh                                                        # everything above, incrementally
 ```
@@ -67,7 +67,8 @@ dialogues (`GameStoryConfig` → `GameStoryItemConfig` `ShowChat` items: text, s
 Chapters 1–14 retell Sanctuary, Poseidon and Hades, 19–20 the Asgard anime, 23–24 Eris, 25–26 Abel,
 27–28 Legend of Sanctuary, 31–32 a second Asgard; 15–18 and 21–22 are the game's own "nightmare
 dimension" and only have stage blurbs. `story/translate.py run DUMP` translates every Chinese
-string with the local Ollama model (`qwen3-instruct-32k`, 20–40 strings per request, glossary of
+string with the AI server's LLM (`qwen4-35b-a3b` on the OpenAI-compatible API at `AI_SERVER_URL`,
+20–40 strings per request, glossary of
 names and techniques in `story/glossary.json`) into `text/translation/pt-BR.json`, cached by the
 text itself, so a rerun only translates new lines. `story/story_prep.py` + `story/build.js` make one
 .docx per volume (speakers' puppets, chapter art, pt-BR with the Chinese in grey) and

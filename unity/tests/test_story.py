@@ -71,6 +71,27 @@ class TranslateTest(unittest.TestCase):
         self.assertEqual(translate.key_of('你好'), translate.key_of('你好'))
         self.assertNotEqual(translate.key_of('你好'), translate.key_of('你好 '))
 
+    def test_ai_server_request_and_answer(self):
+        saved = os.environ.pop('AI_SERVER_URL', None)
+        try:
+            with self.assertRaises(SystemExit) as stop:
+                translate.server_url()
+            self.assertIn('AI_SERVER_URL', str(stop.exception.code))
+            os.environ['AI_SERVER_URL'] = 'http://server.test:1/'
+            req = translate.chat_request('oi', 'm')
+        finally:
+            os.environ.pop('AI_SERVER_URL', None)
+            if saved is not None:
+                os.environ['AI_SERVER_URL'] = saved
+        self.assertEqual(req.full_url, 'http://server.test:1/v1/chat/completions')
+        body = json.loads(req.data)
+        self.assertNotIn('response_format', body)       # json_object squashes the requested list
+        self.assertEqual(body['messages'], [{'role': 'user', 'content': 'oi'}])
+        self.assertFalse(body['chat_template_kwargs']['enable_thinking'])
+        self.assertEqual(translate.answer_text({'choices': [{'message': {'content': '[]'}}]}), '[]')
+        with self.assertRaisesRegex(ValueError, 'model not found'):
+            translate.answer_text({'error': 'model not found'})
+
     def test_pending_uses_cache(self):
         with tempfile.TemporaryDirectory() as tmp:
             story = {'chapters': [{'id': '1', 'name': '开始', 'desc': '', 'levels': [

@@ -14,7 +14,8 @@
 #   REBIRTH_ART   where art.py files the 2D art (default $REBIRTH_OUT/Imagens; the Nextcloud Pictures folder in the scheduled task)
 #   REBIRTH_WORK  work folder with node_modules (docx@8) and the picture cache (default ~/.cache/rebirth-story)
 #   DOCX_ODT      image-skills docx-odt-convert script (default: a image-skills checkout next to this repo)
-#   OLLAMA_MODEL  translation model (default qwen3-instruct-32k)
+#   AI_SERVER_URL base URL of the AI server's OpenAI-compatible API (required for translation, no default)
+#   LLM_MODEL     translation model on the AI server (default qwen4-35b-a3b)
 set -euo pipefail
 MODE="${1:-}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -64,7 +65,7 @@ fi
 
 step "story dump"
 python3 "$HERE/story/story_dump.py" "$DUMP"
-step "translation of the lines not cached yet (local Ollama, $( printf '%s' "${OLLAMA_MODEL:-qwen3-instruct-32k}" ))"
+step "translation of the lines not cached yet (AI server, $( printf '%s' "${LLM_MODEL:-qwen4-35b-a3b}" ))"
 python3 "$HERE/story/translate.py" run "$DUMP" --batch 40
 python3 "$HERE/story/translate.py" check "$DUMP" || echo "-- some strings are still untranslated: they appear in Chinese in the book"
 [ -f "$DOCX_ODT" ] || { echo "docx-odt-convert not found: set DOCX_ODT"; exit 2; }

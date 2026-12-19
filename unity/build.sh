@@ -13,7 +13,7 @@
 #   REBIRTH_VENV  python with UnityPy (default ~/.cache/rebirth-venv, created with pip if missing)
 #   REBIRTH_ART   where art.py files the 2D art (default $REBIRTH_OUT/Imagens; the Nextcloud Pictures folder in the scheduled task)
 #   REBIRTH_WORK  work folder with node_modules (docx@8) and the picture cache (default ~/.cache/rebirth-story)
-#   DOCX_ODT      image-skills docx-odt-convert script (default: a image-skills checkout next to this repo)
+#   DOCX_ODT      my-skills docx-odt-convert script (default: a my-skills checkout next to this repo)
 #   AI_SERVER_URL base URL of the AI server's OpenAI-compatible API (required for translation, no default)
 #   LLM_MODEL     translation model on the AI server (default qwen4-35b-a3b)
 set -euo pipefail
@@ -22,7 +22,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="${REBIRTH_OUT:-$HOME/Downloads/Saint Seiya Rebirth}"
 VENV="${REBIRTH_VENV:-$HOME/.cache/rebirth-venv}"
 W="${REBIRTH_WORK:-$HOME/.cache/rebirth-story}"
-DOCX_ODT="${DOCX_ODT:-$(dirname "$(dirname "$HERE")")/image-skills/docx-odt-convert/scripts/convert.py}"
+DOCX_ODT="${DOCX_ODT:-$(dirname "$(dirname "$HERE")")/my-skills/docx-odt-convert/scripts/convert.py}"
 DUMP="$OUT/dump"
 step() { printf '\n== %s\n' "$1"; }
 

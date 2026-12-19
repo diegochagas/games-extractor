@@ -15,7 +15,7 @@
 #   REBIRTH2_DUMP   bundle folders dump.py turns into files (default "textures/ ui/ audio/ languageres/")
 #   REBIRTH2_ART    where art.py files the 2D art (default $REBIRTH2_OUT/Imagens)
 #   REBIRTH2_WORK   work folder with node_modules (docx@8) (default ~/.cache/rebirth2-story)
-#   DOCX_ODT        image-skills docx-odt-convert script (default: an image-skills checkout next to this repo)
+#   DOCX_ODT        my-skills docx-odt-convert script (default: a my-skills checkout next to this repo)
 #   AI_SERVER_URL   base URL of the AI server's OpenAI-compatible API (required for translation, no default)
 #   LLM_MODEL       translation model on the AI server (default qwen4-35b-a3b)
 set -euo pipefail
@@ -24,7 +24,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="${REBIRTH2_OUT:-$HOME/Downloads/Saint Seiya Rebirth 2}"
 VENV="${REBIRTH2_VENV:-$HOME/.cache/rebirth-venv}"
 W="${REBIRTH2_WORK:-$HOME/.cache/rebirth2-story}"
-DOCX_ODT="${DOCX_ODT:-$(dirname "$(dirname "$HERE")")/image-skills/docx-odt-convert/scripts/convert.py}"
+DOCX_ODT="${DOCX_ODT:-$(dirname "$(dirname "$HERE")")/my-skills/docx-odt-convert/scripts/convert.py}"
 DUMP="$OUT/dump"
 step() { printf '\n== %s\n' "$1"; }
 

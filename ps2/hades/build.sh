@@ -7,7 +7,7 @@
 # env:
 #   HADES_OUT    dump folder (default ~/Downloads/Saint Seiya - The Hades (PS2))
 #   HADES_WORK   work folder with node_modules (docx@8) and the image cache (default ~/.cache/hades-story)
-#   DOCX_ODT     the image-skills docx-odt-convert script (default: a image-skills checkout next to this repo)
+#   DOCX_ODT     the my-skills docx-odt-convert script (default: a my-skills checkout next to this repo)
 #   AI_SERVER_URL base URL of the AI server's OpenAI-compatible API (required for translation, no default)
 #   LLM_MODEL    translation model on the AI server (default qwen4-35b-a3b)
 set -euo pipefail
@@ -15,7 +15,7 @@ MODE="${1:-}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="${HADES_OUT:-$HOME/Downloads/Saint Seiya - The Hades (PS2)}"
 W="${HADES_WORK:-$HOME/.cache/hades-story}"
-DOCX_ODT="${DOCX_ODT:-$(dirname "$(dirname "$(dirname "$HERE")")")/image-skills/docx-odt-convert/scripts/convert.py}"
+DOCX_ODT="${DOCX_ODT:-$(dirname "$(dirname "$(dirname "$HERE")")")/my-skills/docx-odt-convert/scripts/convert.py}"
 [ -f "$OUT/text/scenes.json" ] || { echo "dump not found in $OUT: run extract.sh first"; exit 2; }
 [ -f "$DOCX_ODT" ] || { echo "docx-odt-convert not found: set DOCX_ODT"; exit 2; }
 mkdir -p "$W"

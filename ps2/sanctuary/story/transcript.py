@@ -14,7 +14,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-from sanctuary import names  # noqa: E402
+from sanctuary import names
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # (pattern, replacement): names and terms faster-whisper gets wrong in the Brazilian dub
@@ -71,7 +71,7 @@ def chapters_of(scenes, titles):
                         'chapter': base, 'part': int(m.group(1)) if (m := re.search(r'-\s*(\d+)$', title)) else 0,
                         'scene': by.get(key), 'digest': by.get(key + 'd')})
     for i, key in enumerate(names.POPE_SCRIPTS):
-        out.append({'id': key, 'kind': 'pope', 'title': 'Modo Mestre, cena %d' % (i + 1), 'title_jp': '',
+        out.append({'id': key, 'kind': 'pope', 'title': f'Modo Mestre, cena {i + 1:d}', 'title_jp': '',
                     'chapter': 'Modo Mestre', 'part': i + 1, 'scene': by.get(key), 'digest': None})
     known = {c['id'] for c in out} | {c['id'] + 'd' for c in out}
     for s in scenes:
@@ -167,9 +167,9 @@ def main(argv):
     print('STATS', json.dumps(story['stats']))
     if '--report' in argv:
         for c in chapters:
-            print('== %s: %s' % (c['id'], c['title']))
+            print('== {}: {}'.format(c['id'], c['title']))
             for ln in (c['scene'] or {'lines': []})['lines']:
-                print('  %-26s %-18s %s' % ((ln['voice'] or '')[:-4], ln['speaker'], ln['text']))
+                print('  {!s:<26} {!s:<18} {}'.format((ln['voice'] or '')[:-4], ln['speaker'], ln['text']))
     return 0
 
 

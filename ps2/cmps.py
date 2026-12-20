@@ -51,7 +51,7 @@ def unpack(data):
     size = struct.unpack_from('<I', data, 8)[0]
     out = lzss(data[16:], size)
     if len(out) < size - 16 or len(out) > size:
-        raise ValueError('unpacked %d bytes, header says %d' % (len(out), size))
+        raise ValueError(f'unpacked {len(out):d} bytes, header says {size:d}')
     return out + bytes(size - len(out))          # a few files end a byte or two short of the header
 
 

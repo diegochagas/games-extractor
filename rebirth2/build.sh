@@ -17,7 +17,7 @@
 #   REBIRTH2_WORK   work folder with node_modules (docx@8) (default ~/.cache/rebirth2-story)
 #   DOCX_ODT        my-skills docx-odt-convert script (default: a my-skills checkout next to this repo)
 #   AI_SERVER_URL   base URL of the AI server's OpenAI-compatible API (required for translation, no default)
-#   LLM_MODEL       translation model on the AI server (default qwen4-35b-a3b)
+#   LLM_MODEL       translation model on the AI server (default muse-glimmer-1.5-30b-low)
 set -euo pipefail
 MODE="${1:-}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -52,7 +52,7 @@ fi
 
 step "story dump"
 python3 "$HERE/story/story_dump.py" "$DUMP"
-step "translation of the lines not cached yet (AI server, ${LLM_MODEL:-qwen4-35b-a3b})"
+step "translation of the lines not cached yet (AI server, ${LLM_MODEL:-muse-glimmer-1.5-30b-low})"
 python3 "$HERE/story/translate_ptbr.py" run "$DUMP" --batch 30
 python3 "$HERE/story/translate_ptbr.py" check "$DUMP" || echo "-- some strings are still untranslated: they appear in Chinese in the book"
 [ -f "$DOCX_ODT" ] || { echo "docx-odt-convert not found: set DOCX_ODT"; exit 2; }

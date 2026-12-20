@@ -64,7 +64,7 @@ The other environment variables are in its header. `bundle.py list|extract|strip
 ## Translation
 
 `story/translate_ptbr.py` shares the cache format and the AI server code of the first game
-(`unity/story/translate.py`, model `qwen4-35b-a3b` through `AI_SERVER_URL`), but its rule is different: characters and
+(`unity/story/translate.py`, model `muse-glimmer-1.5-30b-low` through `AI_SERVER_URL`), but its rule is different: characters and
 techniques keep their original Japanese names (Athena, Deathmask, Aphrodite, Pegasus Ryusei Ken) and
 the series' own words stay (Saint, Cloth, Cosmo), as listed in `story/glossary.json`. A string that
 is exactly a glossary name never goes to the model. About 8,500 strings; a rerun only translates

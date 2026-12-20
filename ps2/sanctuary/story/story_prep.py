@@ -18,7 +18,7 @@ from pathlib import Path
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-from sanctuary import names  # noqa: E402
+from sanctuary import names
 
 BUTTONS = {'\r': '□', '\x0e': '△', '\x0f': '○', '\x11': '×', '\x10': 'R1', '\x05': '△', '\x06': '○', '\x07': '×',
            '\x08': '□', '\x12': 'L1', '\x0c': 'R2', '\x0b': 'L2'}
@@ -30,8 +30,8 @@ VIDEO_OF = {'if05': ('Dark', 'aiolos'), 'if09': ('Palace', 'nova-casa')}
 def render(text, keep_lines=False):
     """Game markup -> text. «...» marks the words the game shows in colour (build.js makes them bold)."""
     t = text or ''
-    t = re.sub(r'\n?É\x02..', '', t, flags=re.S)              # speaker / face codes of the Pope mode
-    t = re.sub(r'\n?È\x01(.)', lambda m: '[%s]' % BUTTONS.get(m.group(1), '?'), t, flags=re.S)
+    t = re.sub(r'\n?É\x02..', '', t, flags=re.DOTALL)              # speaker / face codes of the Pope mode
+    t = re.sub(r'\n?È\x01(.)', lambda m: '[{}]'.format(BUTTONS.get(m.group(1), '?')), t, flags=re.DOTALL)
     t = re.sub(r'\n?\x16\x01\x01', '«', t)
     t = re.sub(r'\n?\x16\x01', '»', t)
     t = re.sub(r'\n?\x13\x01.\s*', ': ', t)
@@ -73,12 +73,12 @@ class Cache:
         src = rel if os.path.isabs(rel) else os.path.join(self.dump, rel)
         if not src or not os.path.exists(src):
             return None
-        key = hashlib.sha1(('%s|%d|%d|%d|%d|%d' % (src, max_w, max_h, crop, flatten, os.path.getmtime(src))).encode()).hexdigest()
+        key = hashlib.sha1((f'{src}|{max_w:d}|{max_h:d}|{crop:d}|{flatten:d}|{int(os.path.getmtime(src)):d}').encode()).hexdigest()
         dest = os.path.join(self.folder, key[:20] + '.png')
         if not os.path.exists(dest):
             try:
                 im = Image.open(src).convert('RGBA')
-            except Exception:
+            except Exception:  # noqa: BLE001 - any picture that cannot be read is left out of the book
                 return None
             if flatten:                                       # textures stored with half alpha
                 im.putalpha(255)
@@ -106,10 +106,10 @@ def pngs(folder):
 def duration(path):
     try:
         out = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of',
-                              'default=nw=1:nk=1', path], capture_output=True, text=True).stdout
+                              'default=nw=1:nk=1', path], capture_output=True, text=True, check=False).stdout
         s = float(out.strip())
-        return '%d:%02d' % (s // 60, s % 60)
-    except Exception:
+        return f'{int(s // 60):d}:{int(s % 60):02d}'
+    except (OSError, ValueError):
         return ''
 
 
@@ -120,15 +120,15 @@ def frames(src, work, name, count=6):
     os.makedirs(folder, exist_ok=True)
     try:
         total = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of',
-                                      'default=nw=1:nk=1', src], capture_output=True, text=True).stdout.strip())
+                                      'default=nw=1:nk=1', src], capture_output=True, text=True, check=False).stdout.strip())
     except ValueError:
         return []
     out = []
     for i in range(count):
-        dest = os.path.join(folder, '%s_%02d.png' % (name, i))
+        dest = os.path.join(folder, f'{name}_{i:02d}.png')
         if not os.path.exists(dest):
             t = total * (i + 0.5) / count
-            subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-ss', '%.2f' % t, '-i', src,
+            subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-ss', f'{t:.2f}', '-i', src,
                             '-frames:v', '1', dest], check=False)
         if os.path.exists(dest):
             out.append(dest)
@@ -258,7 +258,7 @@ def main(argv):
     name_plates = pngs(os.path.join(dump, 'images', 'name_us.tpl'))
     for num, short, full, slug_ in names.ROSTER:
         skills = []
-        rows = pt('skilllist%s.bin' % num)
+        rows = pt(f'skilllist{num}.bin')
         i = 1
         while i + 1 < len(rows):
             label, cmd = render(rows[i]), render(rows[i + 1])
@@ -269,30 +269,30 @@ def main(argv):
         toy = next((t for t in toys if t['name'] == full), None)
         renders = {}
         for suffix, label in (('', 'Cor 1'), ('_cor2', 'Cor 2')):
-            views = {v: img('renders/characters/%s%s/%s.png' % (slug_, suffix, v), 330, 420, crop=True) for v in ('front', 'side', 'back', 'three_quarter')}
+            views = {v: img(f'renders/characters/{slug_}{suffix}/{v}.png', 330, 420, crop=True) for v in ('front', 'side', 'back', 'three_quarter')}
             if views['front']:
                 renders[suffix or 'cor1'] = {'label': label, 'views': views}
         minfo = next((m for m in models_info if m['name'] == slug_ and not m['simple'] and m['colour'] == 1), None)
         fighters.append({'number': num, 'name': short, 'full': full, 'renders': renders,
                          'model': {'bones': minfo['bones'], 'triangles': minfo['triangles'], 'parts': minfo['parts']} if minfo else None,
-                         'art': img('images/charstand%sa.png' % num, 300, 420, crop=True),
+                         'art': img(f'images/charstand{num}a.png', 300, 420, crop=True),
                          'plate': img(name_plates[int(num)], 200, 60, crop=True) if int(num) < len(name_plates) else None,
                          'encyclopedia': enc, 'skills': skills, 'toy': toy,
-                         'effects': img('images/%s.png' % num, 300, 300)})
+                         'effects': img(f'images/{num}.png', 300, 300)})
     book['fighters'] = fighters
-    book['extra_art'] = [{'file': img('images/charstande%d.png' % i, 240, 330, crop=True), 'label': lbl}
+    book['extra_art'] = [{'file': img(f'images/charstande{i:d}.png', 240, 330, crop=True), 'label': lbl}
                          for i, lbl in ((0, 'Mestre Ares'), (1, 'Saori Kido'))]
     book['extra_models'] = [{'name': m['name'], 'file': m['file'], 'triangles': m['triangles'],
-                             'front': img('renders/%s/front.png' % m['id'], 300, 400, crop=True),
-                             'three_quarter': img('renders/%s/three_quarter.png' % m['id'], 300, 400, crop=True)}
+                             'front': img('renders/{}/front.png'.format(m['id']), 300, 400, crop=True),
+                             'three_quarter': img('renders/{}/three_quarter.png'.format(m['id']), 300, 400, crop=True)}
                             for m in models_info if m['name'].startswith('outros') and not m['simple'] and m['colour'] == 1]
     spath = os.path.join(text, 'stages.json')
-    stages_info = json.load(open(spath, encoding='utf-8')) if os.path.exists(spath) else []
+    stages_info = json.loads(Path(spath).read_text(encoding='utf-8')) if os.path.exists(spath) else []
     book['stages'] = [{'id': st['id'].split('/')[-1], 'name': st['name'], 'tiles': st['tiles'], 'objects': st['objects'],
                        'triangles': st['triangles'], 'far': st['far'],
-                       'aerial': img('renders/%s/aerial.png' % st['id'], 560, 420, crop=True),
-                       'top': img('renders/%s/top.png' % st['id'], 300, 300, crop=True),
-                       'completo': img('renders/%s_completo/aerial.png' % st['id'], 560, 420, crop=True) if st['far'] else None}
+                       'aerial': img('renders/{}/aerial.png'.format(st['id']), 560, 420, crop=True),
+                       'top': img('renders/{}/top.png'.format(st['id']), 300, 300, crop=True),
+                       'completo': img('renders/{}_completo/aerial.png'.format(st['id']), 560, 420, crop=True) if st['far'] else None}
                       for st in stages_info]
     bdir = os.path.join(dump, 'audio', 'banks')
     book['bank_count'] = len(os.listdir(bdir)) if os.path.isdir(bdir) else 0
@@ -300,10 +300,10 @@ def main(argv):
 
     # ---- chapters
     def chapter_pictures(cid):
-        out = {'title': img('images/subtitle_%s.png' % (cid[4:] if cid.startswith('demo') else cid), 400, 225)}
+        out = {'title': img('images/subtitle_{}.png'.format(cid.removeprefix('demo')), 400, 225)}
         n = names.TITLE_CARDS.get(cid)
         if n:
-            card = pngs(os.path.join(dump, 'images', 'title%02d.bin' % n))
+            card = pngs(os.path.join(dump, 'images', f'title{n:02d}.bin'))
             out['plate'] = img(card[0], 400, 120, crop=True) if card else None
             out['still'] = img(card[1], 480, 360) if len(card) > 1 else None
         return out
@@ -373,7 +373,7 @@ def main(argv):
     shown = {'msg_option.bin', 'msg_story.bin', 'msg_vs.bin', 'msg_result.bin', 'msg_holiday.bin', 'msg_kyoukoustart.bin',
              'msg_kyoukoupause.bin', 'msg_caution.bin', 'msg_tutorial.bin', 'msg_zukan.bin', 'msg_holiday_collection.bin',
              'msg_holiday_toy.bin', 'msg_toy.bin', 'msg_card.bin', 'msg_holiday_demo.bin', 'msg_kyoukou.bin',
-             'msg_holiday_voice_index.bin'} | {'skilllist%s.bin' % n for n, *_ in names.ROSTER}
+             'msg_holiday_voice_index.bin'} | {f'skilllist{n}.bin' for n, *_ in names.ROSTER}
     others = []
     for name in sorted(msg):
         if name in shown or re.match(r'(?i)msg(dm|if|pope)', name):

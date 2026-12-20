@@ -67,7 +67,7 @@ dialogues (`GameStoryConfig` → `GameStoryItemConfig` `ShowChat` items: text, s
 Chapters 1–14 retell Sanctuary, Poseidon and Hades, 19–20 the Asgard anime, 23–24 Eris, 25–26 Abel,
 27–28 Legend of Sanctuary, 31–32 a second Asgard; 15–18 and 21–22 are the game's own "nightmare
 dimension" and only have stage blurbs. `story/translate.py run DUMP` translates every Chinese
-string with the AI server's LLM (`qwen4-35b-a3b` on the OpenAI-compatible API at `AI_SERVER_URL`,
+string with the AI server's LLM (`muse-glimmer-1.5-30b-low` on the OpenAI-compatible API at `AI_SERVER_URL`,
 20–40 strings per request, glossary of
 names and techniques in `story/glossary.json`) into `text/translation/pt-BR.json`, cached by the
 text itself, so a rerun only translates new lines. `story/story_prep.py` + `story/build.js` make one

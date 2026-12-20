@@ -23,8 +23,8 @@ import struct
 import subprocess
 import sys
 import tempfile
-from pathlib import Path
 from multiprocessing import Pool
+from pathlib import Path
 
 FFMPEG = ['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y']
 OGG = ['-c:a', 'libvorbis', '-q:a', '6']
@@ -68,14 +68,14 @@ def convert_audio(job):
         if data[4] in (0x10, 0x11):
             mp2, rate, samples = ahx_to_mp2(data)
             cmd = FFMPEG + ['-f', 'mp3', '-i', 'pipe:0', '-af',
-                            'asetrate=%d,atrim=end_sample=%d' % (rate, samples), '-ar', str(rate)] + OGG + [dest]
+                            f'asetrate={rate:d},atrim=end_sample={samples:d}', '-ar', str(rate)] + OGG + [dest]
             subprocess.run(cmd, input=mp2, check=True, capture_output=True)
         else:
             subprocess.run(FFMPEG + ['-i', src] + OGG + [dest], check=True, capture_output=True)
         return src, None
     except subprocess.CalledProcessError as e:
         return src, e.stderr.decode('utf-8', 'replace')[-300:]
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - one broken file never stops the batch
         return src, repr(e)
 
 
@@ -98,7 +98,7 @@ def vag_decode(data):
                 if s & 0x8000:
                     s -= 0x10000
                 s = (s >> shift) + ((h1 * f0 + h2 * f1 + 32) >> 6)
-                s = -32768 if s < -32768 else 32767 if s > 32767 else s
+                s = -32768 if s < -32768 else min(s, 32767)
                 out.append(s)
                 h2, h1 = h1, s
         if flags & 1:                                    # last block of the sample
@@ -137,13 +137,13 @@ def convert_bank(job):
             if not len(pcm):
                 continue
             cmd = FFMPEG + ['-f', 's16le', '-ar', str(rate), '-ac', '1', '-i', 'pipe:0'] + OGG + \
-                [os.path.join(dest, '%03d.ogg' % number)]
+                [os.path.join(dest, f'{number:03d}.ogg')]
             subprocess.run(cmd, input=pcm.tobytes(), check=True, capture_output=True)
             n += 1
         return phd, n, None
     except subprocess.CalledProcessError as e:
         return phd, 0, e.stderr.decode('utf-8', 'replace')[-300:]
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - one broken bank never stops the batch
         return phd, 0, repr(e)
 
 
@@ -229,7 +229,7 @@ def main(argv):
                     failed.append((path, err))
         for path, err in failed:
             print('FAILED', path, err)
-        print('%d sound banks, %d samples, %d failed -> %s' % (len(jobs), total, len(failed), out))
+        print(f'{len(jobs):d} sound banks, {total:d} samples, {len(failed):d} failed -> {out}')
         return 1 if failed else 0
     jobs = [(f, os.path.splitext(os.path.join(out, os.path.relpath(f, src)))[0] + '.ogg')
             for f in found if f.lower().endswith(('.adx', '.ahx'))]
@@ -240,7 +240,7 @@ def main(argv):
                 failed.append((path, err))
     for path, err in failed:
         print('FAILED', path, err)
-    print('%d audio files, %d failed -> %s' % (len(jobs), len(failed), out))
+    print(f'{len(jobs):d} audio files, {len(failed):d} failed -> {out}')
     return 1 if failed else 0
 
 

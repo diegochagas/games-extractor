@@ -39,7 +39,7 @@ def utf_table(buf, where=None):
         if t == 0xB:
             o, n = struct.unpack('>II', buf[p:p + 8])
             return buf[base + data_off + o:base + data_off + o + n], p + 8
-        raise ValueError('unknown @UTF column type %x' % t)
+        raise ValueError(f'unknown @UTF column type {t:x}')
 
     p = 32
     cols = []
@@ -208,7 +208,7 @@ def patch(path, new_files):
     names = [(r['DirName'] + '/' if r['DirName'] else '') + r['FileName'] for r in rows]
     unknown = sorted(set(new_files) - set(names))
     if unknown:
-        raise ValueError('not in the archive: %s' % ', '.join(unknown[:5]))
+        raise ValueError('not in the archive: {}'.format(', '.join(unknown[:5])))
     starts = sorted(base + r['FileOffset'] for r in rows)
     limit = cpk.header.get('EtocOffset') or cpk.header.get('ItocOffset') or os.path.getsize(path)
     toc = bytearray(toc)
@@ -248,12 +248,12 @@ class Cpk:
         with open(path, 'rb') as f:
             head = f.read(0x800)
             if head[:4] != b'CPK ':
-                raise ValueError('%s: not a CPK archive' % path)
+                raise ValueError(f'{path}: not a CPK archive')
             self.header = utf_table(head[16:])[1][0]
             f.seek(self.header['TocOffset'])
             toc = f.read(self.header['TocSize'])
         if toc[:4] != b'TOC ':
-            raise ValueError('%s: TOC not found' % path)
+            raise ValueError(f'{path}: TOC not found')
         base = min(self.header['TocOffset'], self.header['ContentOffset'] or self.header['TocOffset'])
         self.files = []
         for r in utf_table(toc[16:])[1]:
@@ -268,7 +268,7 @@ class Cpk:
         if data[:8] == b'CRILAYLA':
             data = crilayla(data)
         if len(data) != entry['size']:
-            raise ValueError('%s: size %d != %d' % (entry['name'], len(data), entry['size']))
+            raise ValueError('{}: size {:d} != {:d}'.format(entry['name'], len(data), entry['size']))
         return data
 
 
@@ -301,13 +301,13 @@ def main(argv):
                 with open(p, 'rb') as f:
                     new[os.path.relpath(p, root).replace(os.sep, '/')] = f.read()
         for name, place, size in patch(argv[2], new):
-            print('%-5s %9d  %s' % (place, size, name))
+            print(f'{place!s:<5} {size:9d}  {name}')
         return 0
     cpk = Cpk(argv[2])
     if argv[1] == 'list':
         for e in cpk.files:
-            print('%10d %10d  %s' % (e['csize'], e['size'], e['name']))
-        print('%d files, %d bytes' % (len(cpk.files), sum(e['size'] for e in cpk.files)))
+            print('{:10d} {:10d}  {}'.format(e['csize'], e['size'], e['name']))
+        print('{:d} files, {:d} bytes'.format(len(cpk.files), sum(e['size'] for e in cpk.files)))
         return 0
     out = argv[3]
     workers = int(argv[argv.index('--workers') + 1]) if '--workers' in argv else os.cpu_count()
@@ -316,7 +316,7 @@ def main(argv):
     with Pool(workers) as pool:
         for _name, n in pool.imap_unordered(_extract, jobs, chunksize=4):
             total += n
-    print('%d files, %d bytes -> %s' % (len(jobs), total, out))
+    print(f'{len(jobs):d} files, {total:d} bytes -> {out}')
     return 0
 
 

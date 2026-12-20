@@ -27,16 +27,15 @@ def load(path):
 sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 
-import numpy as np  # noqa: E402
-
-import btx  # noqa: E402
-import cpk  # noqa: E402
-import fixtures  # noqa: E402
-import gim  # noqa: E402
-import gmo  # noqa: E402
-import gmo2glb  # noqa: E402
-import media  # noqa: E402
-import pac  # noqa: E402
+import btx
+import cpk
+import fixtures
+import gim
+import gmo
+import gmo2glb
+import media
+import numpy as np
+import pac
 
 
 class CpkTest(unittest.TestCase):

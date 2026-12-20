@@ -65,7 +65,7 @@ class Movie:
         p = HEADER
         while p + PACK <= len(data):
             if data[p:p + 4] != b'\x00\x00\x01\xba':
-                raise ValueError('pack %d does not start with a pack header' % len(self.packs))
+                raise ValueError(f'pack {len(self.packs):d} does not start with a pack header')
             q = p + 14 + (data[p + 13] & 7)
             items = []
             while q + 6 <= p + PACK and data[q:q + 3] == b'\x00\x00\x01':
@@ -82,11 +82,10 @@ class Movie:
             p += PACK
         self.units = units(self.es)
         ends = self.units[1:] + [len(self.es)]
-        offsets = [s for s, _n in starts]
         self.groups = []                      # {'pack', 'first', 'count', 'room'}
         group_packs = [i for i, k in enumerate(self.packs) if k['kind'] == 'group']
         for g, pack in enumerate(group_packs):
-            es_at = [s for s, n in starts if n == pack][0]
+            es_at = next(s for s, n in starts if n == pack)
             first = bisect.bisect_left(self.units, es_at)
             self.groups.append({'pack': pack, 'first': first})
         for g, grp in enumerate(self.groups):
@@ -95,7 +94,7 @@ class Movie:
             last = nxt['pack'] if nxt else len(self.packs)
             grp['slots'] = [i for i in range(grp['pack'], last) if self.packs[i]['kind'] != 'audio']
             grp['room'] = room(len(grp['slots']), grp['count'])
-            nav = [length for code, _q, length in self.packs[grp['pack']]['items'] if code == 0xBF][0]
+            nav = next(length for code, _q, length in self.packs[grp['pack']]['items'] if code == 0xBF)
             grp['room'] += 254 - nav
             grp['size'] = (ends[grp['first'] + grp['count'] - 1]) - self.units[grp['first']]
         first_stamp = None
@@ -134,13 +133,13 @@ def replace_video(data, new_es):
     movie = Movie(data)
     new_units = units(new_es)
     if len(new_units) != len(movie.units):
-        raise ValueError('%d pictures in the new video, %d in the movie' % (len(new_units), len(movie.units)))
+        raise ValueError(f'{len(new_units):d} pictures in the new video, {len(movie.units):d} in the movie')
     ends = new_units[1:] + [len(new_es)]
     out = bytearray(data)
     for g, grp in enumerate(movie.groups):
         first, count = grp['first'], grp['count']
         if not is_idr(new_es, new_units[first], ends[first]):
-            raise ValueError('picture %d of the new video does not start a group' % first)
+            raise ValueError(f'picture {first:d} of the new video does not start a group')
         start, stop = new_units[first], ends[first + count - 1]
         chunk = new_es[start:stop]
         begins = [new_units[first + i] - start for i in range(count)]
@@ -158,7 +157,7 @@ def replace_video(data, new_es):
                 for code, q, length in movie.packs[pack]['items']:
                     if code == 0xBB:
                         pieces += bytes(data[q:q + 6 + length])
-                nav_size = [6 + length for code, _q, length in movie.packs[pack]['items'] if code == 0xBF][0]
+                nav_size = next(6 + length for code, _q, length in movie.packs[pack]['items'] if code == 0xBF)
                 nav_at = base + len(head) + len(pieces)
                 pieces += b'\0' * nav_size                   # the group description, written below
                 free -= len(pieces)
@@ -193,23 +192,21 @@ def replace_video(data, new_es):
                 pos += take
             block = head + pieces + body
             if len(block) != PACK:
-                raise ValueError('pack %d of group %d has %d bytes' % (pack, g, len(block)))
+                raise ValueError(f'pack {pack:d} of group {g:d} has {len(block):d} bytes')
             out[base:base + PACK] = block
             written.append(pack)
         if pos < len(chunk):
-            raise ValueError('group %d (pictures %d-%d) has %d bytes, its packs hold %d'
-                             % (g, first, first + count - 1, len(chunk), pos))
+            raise ValueError(f'group {g:d} (pictures {first:d}-{first + count - 1:d}) has {len(chunk):d} bytes, its packs hold {pos:d}')
         # the description of the group
         base = movie.packs[grp['pack']]['offset']
-        old = [(q, length) for code, q, length in movie.packs[grp['pack']]['items'] if code == 0xBF][0]
+        old = next((q, length) for code, q, length in movie.packs[grp['pack']]['items'] if code == 0xBF)
         nav = bytearray(data[old[0]:old[0] + 6 + old[1]])
         table = bytearray(len(nav))
         refs = [ended.get(k, ended.get(count - 1, 0)) for k in range(4)]
         struct.pack_into('>4H', nav, 8, *refs)
         listed = struct.unpack_from('>H', nav, 22)[0]
         if 24 + listed * 4 > len(nav):
-            raise ValueError('group %d: its description lists %d pictures but has room for %d'
-                             % (g, listed, (len(nav) - 24) // 4))
+            raise ValueError(f'group {g:d}: its description lists {listed:d} pictures but has room for {(len(nav) - 24) // 4:d}')
         for k in range(min(listed, count)):
             struct.pack_into('>I', table, k * 4, 0x00800000 | (finish[k] - begins[k]))
         nav[24:24 + listed * 4] = table[:listed * 4]
@@ -223,11 +220,9 @@ def main(argv):
         kinds = {}
         for p in m.packs:
             kinds[p['kind']] = kinds.get(p['kind'], 0) + 1
-        print('%d packs %s, %d pictures in %d groups, video stream of %d bytes'
-              % (len(m.packs), kinds, len(m.units), len(m.groups), len(m.es)))
+        print(f'{len(m.packs):d} packs {kinds}, {len(m.units):d} pictures in {len(m.groups):d} groups, video stream of {len(m.es):d} bytes')
         tight = min(m.groups, key=lambda g: g['room'] - g['size'])
-        print('room left in the tightest group: %d bytes (group at pack %d)'
-              % (tight['room'] - tight['size'], tight['pack']))
+        print('room left in the tightest group: {:d} bytes (group at pack {:d})'.format(tight['room'] - tight['size'], tight['pack']))
         return 0
     if len(argv) == 4 and argv[1] == 'video':
         Path(argv[3]).write_bytes(bytes(Movie(Path(argv[2]).read_bytes()).es))

@@ -17,8 +17,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import gim  # noqa: E402
-from omega import names  # noqa: E402
+import gim
+from omega import names
 
 SANS = '/usr/share/fonts/truetype/ubuntu/Ubuntu[wdth,wght].ttf'
 SERIF = '/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'
@@ -59,7 +59,7 @@ for _code, _name in PEOPLE.items():
     LABELS.setdefault('ADV_NAME_' + up, _name)
     LABELS.setdefault('BATTLE_NAME_' + up, _name + ' (Triton)' if _code.endswith('v2') else _name)
     for suffix in ('', '_00', '_01'):
-        LABELS.setdefault('MENU_NAME_%s%s' % (up, suffix), two)
+        LABELS.setdefault(f'MENU_NAME_{up}{suffix}', two)
 # strips of button hints: what follows each button, from left to right. Only the strips whose
 # result was checked by eye are listed; the others keep the original picture. 'i' is a drawing of the
 # original strip that is kept (a button); a text stands for the words that followed it; a pair
@@ -228,7 +228,7 @@ def relabel(original, texts, serif=False, size=None, stacked=False):
         cut = y0 + int((y1 - y0) * 0.6)
         found = [(x0, y0, x1, cut), (x0, cut + 1, x1, y1)]
     if len(found) != len(texts):
-        raise ValueError('%d rows of text in the picture, %d texts' % (len(found), len(texts)))
+        raise ValueError(f'{len(found):d} rows of text in the picture, {len(texts):d} texts')
     canvas = Image.new('RGBA', size or original.size, (0, 0, 0, 0))
     w = canvas.size[0]
     for box, text in zip(found, texts):
@@ -276,7 +276,7 @@ def restrip(original, tokens):
     found, (top, bottom) = runs_of(rgba)
     need = sum(1 if isinstance(t, str) else t[1] for t in tokens)
     if len(found) != need:
-        raise ValueError('%d groups of pixels in the strip, the list describes %d' % (len(found), need))
+        raise ValueError(f'{len(found):d} groups of pixels in the strip, the list describes {need:d}')
     parts, k, text_box = [], 0, None
     for t in tokens:
         if t == 'i':
@@ -327,12 +327,12 @@ def restrip(original, tokens):
         if p[0] == 'icon':
             x0, x1 = p[1]
             icon = Image.fromarray(rgba[:, x0:x1], 'RGBA')
-            canvas.paste(icon, (int(round(x)), 0))
+            canvas.paste(icon, (round(x), 0))
             x += w + 2
         else:
             tb = f.getbbox(p[1])
             y = top * SCALE + (height * SCALE - (ref_box[3] - ref_box[1])) // 2
-            draw.text((int(round(x * SCALE)) - tb[0], y - ref_box[1]), p[1], font=f, fill=255)
+            draw.text((round(x * SCALE) - tb[0], y - ref_box[1]), p[1], font=f, fill=255)
             x += w + 5
     layers = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     if style['edge'] is not None or style['shadow'] is not None:
@@ -350,7 +350,7 @@ def restrip(original, tokens):
 
 def strip_of(rel, stem):
     folder = rel.split('/')[-2] if '/' in rel else ''
-    return STRIPS.get('%s/%s' % (folder, stem), STRIPS.get(stem))
+    return STRIPS.get(f'{folder}/{stem}', STRIPS.get(stem))
 
 
 def targets(dump):
@@ -383,7 +383,7 @@ def build(dump, font=None, report=None):
             out[rel] = gim.encode(new, data)
         except ValueError as e:
             if report is not None:
-                report.append('%s: %s' % (rel, e))
+                report.append(f'{rel}: {e}')
     return out
 
 
@@ -413,7 +413,7 @@ def main(argv):
             im = im.resize((max(1, int(im.width * s)), max(1, int(im.height * s))), Image.NEAREST)
             sheet.paste(im, (x + k * 134, y + 12), im)
     sheet.save(argv[3])
-    print('%d pictures in %d places, %d problems' % (len(seen), len(made), len(problems)))
+    print(f'{len(seen):d} pictures in {len(made):d} places, {len(problems):d} problems')
     for p in problems[:30]:
         print('  ', p)
     return 0

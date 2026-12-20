@@ -13,7 +13,7 @@ from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
-import transcribe  # noqa: E402
+import transcribe
 
 REPLY = {'language': 'pt', 'duration': 1.0, 'segments': [
     {'start': 0.123, 'end': 0.987, 'text': ' Adeus, Shiryu! ', 'no_speech_prob': 0.01234,
@@ -61,7 +61,8 @@ class TranscribeTest(unittest.TestCase):
 
     def test_writes_rows_with_words(self):
         self.assertEqual(self.run_tool('--language', 'pt'), 0)
-        rows = json.load(open(os.path.join(self.tmp, 'out', 'voz.pt.json')))
+        with open(os.path.join(self.tmp, 'out', 'voz.pt.json')) as f:
+            rows = json.load(f)
         self.assertEqual(rows, [{'start': 0.12, 'end': 0.99, 'text': 'Adeus, Shiryu!', 'no_speech': 0.012,
                                  'words': [{'start': 0.12, 'end': 0.46, 'word': ' Adeus,'}]}])
 

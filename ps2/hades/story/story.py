@@ -13,8 +13,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
 sys.path.insert(0, HERE)
-from hades import names  # noqa: E402
-import translate  # noqa: E402
+import translate
+from hades import names
 
 GROUPS = [
     ('main', r'^\d{4}$', 'A Guerra Santa contra Hades'),
@@ -75,13 +75,13 @@ def main(argv):
         parts = by[cid]
         group = next((g for g, pat, _ in GROUPS if re.match(pat, cid)), 'other')
         if group == 'main':
-            title = 'Capítulo %d' % int(cid)
+            title = f'Capítulo {int(cid):d}'
         elif group == 'judges':
-            title = '%s, cena %d' % (JUDGES.get(cid[:2], cid), int(cid[2:]) + 1)
+            title = f'{JUDGES.get(cid[:2], cid)}, cena {int(cid[2:]) + 1:d}'
         elif group == 'legend':
-            title = 'Lenda dos Cavaleiros, cena %d' % (int(cid) - 999)
+            title = f'Lenda dos Cavaleiros, cena {int(cid) - 999:d}'
         elif group == 'digest':
-            title = 'Resumo %d' % (int(cid) - 1999)
+            title = f'Resumo {int(cid) - 1999:d}'
         else:
             title = cid
         blocks = []
@@ -93,7 +93,7 @@ def main(argv):
                 raw_en = (ln.get('text_uk') or '').replace('\x01', '').strip()      # the form the translation cache is keyed on
                 code, speaker = names.speaker(ln['voice'])
                 key = (ln['voice'] or '')[:-4].lower()
-                fix = fixes.get(key) or fixes.get('%s:%s' % (s['script'][:-4].lower(), ln['line']))
+                fix = fixes.get(key) or fixes.get('{}:{}'.format(s['script'][:-4].lower(), ln['line']))
                 if isinstance(fix, dict):
                     pt, source = fix.get('text', ''), 'fixed'
                     speaker = fix.get('speaker') or speaker
@@ -116,10 +116,10 @@ def main(argv):
     print('STATS', json.dumps(stats))
     if '--report' in argv:
         for ch in chapters:
-            print('== %s (%s)' % (ch['title'], ch['id']))
+            print('== {} ({})'.format(ch['title'], ch['id']))
             for b in ch['blocks']:
                 for ln in b['lines']:
-                    print('  %-24s %-18s %s  <<  %s' % ((ln['voice'] or '')[:-4], ln['speaker'], ln['pt'], ln['en']))
+                    print('  {!s:<24} {!s:<18} {}  <<  {}'.format((ln['voice'] or '')[:-4], ln['speaker'], ln['pt'], ln['en']))
     return 0
 
 

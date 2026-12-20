@@ -37,14 +37,14 @@ def main(argv):
         jobs = json.load(f)
     out = pos[1]
     todo = [j for j in jobs if opts['force'] or not os.path.exists(os.path.join(out, j['id'], 'job.json'))]
-    print('%d jobs, %d to render' % (len(jobs), len(todo)))
+    print(f'{len(jobs):d} jobs, {len(todo):d} to render')
     if not todo:
         return 0
     workers = max(1, min(opts['workers'], len(todo)))
     procs = []
     with tempfile.TemporaryDirectory() as tmp:
         for w in range(workers):
-            part = os.path.join(tmp, 'jobs%d.json' % w)
+            part = os.path.join(tmp, f'jobs{w:d}.json')
             with open(part, 'w', encoding='utf-8') as f:
                 json.dump(todo[w::workers], f)
             cmd = [opts['blender'], '-b', '--python', os.path.join(HERE, 'blender_render.py'), '--',
@@ -60,7 +60,7 @@ def main(argv):
                     failed += line.startswith('FAILED')
             p.wait()
     missing = [j['id'] for j in todo if not os.path.exists(os.path.join(out, j['id'], 'job.json'))]
-    print('%d failed, %d without output' % (failed, len(missing)))
+    print(f'{failed:d} failed, {len(missing):d} without output')
     for m in missing[:20]:
         print('  missing', m)
     return 1 if missing else 0

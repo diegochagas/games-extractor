@@ -9,7 +9,7 @@ usage: translate.py run DUMP [--model NAME] [--batch N] [--limit N]
 Cache: DUMP/text/translation/pt-BR.json = {sha1 of the English text: pt-BR}. `glossary.json`
 holds the Brazilian names of characters, places and techniques.
 Environment: AI_SERVER_URL (required, no default: base URL of the AI server's OpenAI-compatible API,
-e.g. http://HOST:PORT), LLM_MODEL (default qwen4-35b-a3b; GET $AI_SERVER_URL/v1/models lists the ids).
+e.g. http://HOST:PORT), LLM_MODEL (default muse-glimmer-1.5-30b-low; GET $AI_SERVER_URL/v1/models lists the ids).
 """
 import hashlib
 import json
@@ -22,7 +22,7 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 AI_SERVER_ENV = 'AI_SERVER_URL'
-MODEL = os.environ.get('LLM_MODEL', 'qwen4-35b-a3b')
+MODEL = os.environ.get('LLM_MODEL', 'muse-glimmer-1.5-30b-low')
 RULES = (
     'Você é tradutor profissional de Saint Seiya (Os Cavaleiros do Zodíaco). Traduza cada fala do jogo "Saint Seiya: '
     'The Hades" (a saga de Hades: Santuário, Inferno) do inglês para o português do Brasil: diálogo natural e falado, '
@@ -34,7 +34,7 @@ RULES = (
     'interjeição curta. Responda SOMENTE com JSON: uma lista de objetos {"i": número, "pt": "tradução"}, um por item, '
     'na mesma ordem.'
 )
-ENGLISH_WORDS = re.compile(r"\b(the|you|your|what|this|that|with|have|will|shall|and|not|are)\b", re.I)
+ENGLISH_WORDS = re.compile(r"\b(the|you|your|what|this|that|with|have|will|shall|and|not|are)\b", re.IGNORECASE)
 
 
 def key_of(text):
@@ -101,7 +101,8 @@ def answer_text(reply: dict) -> str:
     except (KeyError, IndexError, TypeError):
         content = None
     if not isinstance(content, str):
-        raise ValueError(f'chat completion without choices[0].message.content text: {json.dumps(reply)[:300]}')
+        raise ValueError(  # noqa: TRY004 - a wrong answer shape, retried like any bad value
+            f'chat completion without choices[0].message.content text: {json.dumps(reply)[:300]}')
     return content
 
 
@@ -115,7 +116,7 @@ def parse_answer(answer, n):
     try:
         data = json.loads(answer)
     except json.JSONDecodeError:
-        m = re.search(r'\[.*\]', answer, re.S)
+        m = re.search(r'\[.*\]', answer, re.DOTALL)
         if not m:
             return {}
         try:

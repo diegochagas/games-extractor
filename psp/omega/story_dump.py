@@ -18,10 +18,10 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import btx  # noqa: E402
-from omega import names  # noqa: E402
+import btx
+from omega import names
 
-LINE = re.compile(rb'\x03(.{4})\x87\x01(.)\x87\x83\x00\x00\x00\x00\x8e', re.S)
+LINE = re.compile(rb'\x03(.{4})\x87\x01(.)\x87\x83\x00\x00\x00\x00\x8e', re.DOTALL)
 STORY_OF = {50: 'kog', 51: 'yun', 52: 'ryo', 53: 'som', 54: 'ede', 55: 'hat', 56: 'sey'}
 
 
@@ -53,7 +53,7 @@ def voices(usrdir):
         for n in os.listdir(p):
             m = re.match(r'(\d+)_(\d+)_(\w+)\.ahx$', n)
             if m:
-                out[(int(d), int(m.group(1)) * 100000 + int(m.group(2)))] = (m.group(3), 'event/sound/%s/%s' % (d, n))
+                out[(int(d), int(m.group(1)) * 100000 + int(m.group(2)))] = (m.group(3), f'event/sound/{d}/{n}')
     return out
 
 
@@ -125,15 +125,12 @@ def main(argv):
             'bgm': [r for r in resources if r.startswith('bgm/')],
             'movies': [r for r in resources if r.startswith('movie/')],
             'lines': lines, 'unreferenced': unreferenced})
-    unused_voices = sorted('%s' % v[1] for k, v in voice.items() if k not in used)
+    unused_voices = sorted(f'{v[1]}' for k, v in voice.items() if k not in used)
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, 'story.json'), 'w', encoding='utf-8') as f:
         json.dump({'scripts': scripts, 'voices_without_text': unused_voices}, f, ensure_ascii=False, indent=1)
     story = [s for s in scripts if s['kind'] == 'story']
-    print('%d scripts (%d story scenes), %d lines (%d story), %d unreferenced strings, %d voices without text'
-          % (len(scripts), len(story), sum(len(s['lines']) for s in scripts),
-             sum(len(s['lines']) for s in story), sum(len(s['unreferenced']) for s in scripts),
-             len(unused_voices)))
+    print('{:d} scripts ({:d} story scenes), {:d} lines ({:d} story), {:d} unreferenced strings, {:d} voices without text'.format(len(scripts), len(story), sum(len(s['lines']) for s in scripts), sum(len(s['lines']) for s in story), sum(len(s['unreferenced']) for s in scripts), len(unused_voices)))
     return 0
 
 

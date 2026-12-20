@@ -22,8 +22,8 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import gim  # noqa: E402
-import gmo  # noqa: E402
+import gim
+import gmo
 
 FLOAT, USHORT, UINT, UBYTE = 5126, 5123, 5125, 5121
 
@@ -96,7 +96,7 @@ class Textures:
             if embedded:                               # the artist's source image (TGA) left in the file
                 try:
                     return Image.open(io.BytesIO(embedded)).convert('RGBA')
-                except Exception:
+                except Exception:  # noqa: BLE001 - an embedded image Pillow cannot read is skipped
                     return None
             return None
         if path.lower().endswith('.png'):
@@ -311,7 +311,7 @@ def convert(model_path, out_path, texture_dirs=(), motion_files=(), attachments=
         path, bone = att['file'], att['bone']
         target = node_of.get(bone) if isinstance(bone, int) else by_name.get(str(bone).lower())
         if target is None:
-            report['attachments'].append('%s: no bone %s' % (os.path.basename(path), bone))
+            report['attachments'].append(f'{os.path.basename(path)}: no bone {bone}')
             continue
         stem = os.path.splitext(os.path.basename(path))[0].lower()
         world = bind[bone_of[target]]
@@ -332,7 +332,7 @@ def convert(model_path, out_path, texture_dirs=(), motion_files=(), attachments=
             joint_world[target] = world
         for extra in gmo.models(path):
             add(extra, target, stem + '/', world)
-        report['attachments'].append('%s -> %s' % (os.path.basename(path), j['nodes'][target]['name']
+        report['attachments'].append('{} -> {}'.format(os.path.basename(path), j['nodes'][target]['name']
                                                      if isinstance(bone, int) else bone))
 
     if pending:

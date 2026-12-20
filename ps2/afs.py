@@ -33,14 +33,14 @@ def read_table(f):
             rec = f.read(48)
             name = rec[:32].split(b'\0')[0].decode('latin-1')
             y, mo, d, h, mi, s, size = struct.unpack('<6HI', rec[32:48])
-            names.append({'name': name, 'date': '%04d-%02d-%02d %02d:%02d:%02d' % (y, mo, d, h, mi, s), 'name_size': size})
+            names.append({'name': name, 'date': f'{y:04d}-{mo:02d}-{d:02d} {h:02d}:{mi:02d}:{s:02d}', 'name_size': size})
     rows = []
     for i, (off, size) in enumerate(entries):
         row = {'index': i, 'offset': off, 'size': size}
         if names:
             row.update(names[i])
         else:
-            row['name'] = '%04d.bin' % i
+            row['name'] = f'{i:04d}.bin'
         rows.append(row)
     return rows
 
@@ -55,7 +55,7 @@ def extract(archive, out, index_path=None):
             if name in seen:                       # the same name twice: keep the order in the name
                 seen[name] += 1
                 stem, ext = os.path.splitext(name)
-                name = '%s~%d%s' % (stem, seen[name], ext)
+                name = f'{stem}~{seen[name]:d}{ext}'
             else:
                 seen[name] = 0
             row['file'] = name
@@ -71,12 +71,12 @@ def main(argv):
     if len(argv) >= 3 and argv[1] == 'list':
         with open(argv[2], 'rb') as f:
             for row in read_table(f):
-                print('%5d %10d %10d %s %s' % (row['index'], row['offset'], row['size'], row.get('date', ''), row['name']))
+                print('{:5d} {:10d} {:10d} {} {}'.format(row['index'], row['offset'], row['size'], row.get('date', ''), row['name']))
         return 0
     if len(argv) >= 4 and argv[1] == 'extract':
         index = argv[argv.index('--index') + 1] if '--index' in argv else None
         rows = extract(argv[2], argv[3], index)
-        print('%d files -> %s' % (len(rows), argv[3]))
+        print(f'{len(rows):d} files -> {argv[3]}')
         return 0
     print(__doc__)
     return 2

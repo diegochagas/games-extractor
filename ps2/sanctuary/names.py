@@ -33,7 +33,7 @@ LANGUAGES = {'us': 'portugues', 'uk': 'ingles', 'jp': 'japones', 'it': 'italiano
 STORY_SCRIPTS = ['demo00', 'demo01', 'demo06', 'demo07', 'demo08', 'demo09', 'demo10', 'demo11', 'demo12', 'demo13',
                  'demo14', 'demo15', 'demo16', 'demo17', 'demo18', 'demo19', 'demo20', 'demo21', 'demo22', 'demo23',
                  'demo24', 'demo25', 'demo26', 'demo27', 'demo28', 'demo29', 'demo30', 'demo31', 'demo33', 'demo35']
-IF_SCRIPTS = ['if%02d' % n for n in range(1, 11)]
+IF_SCRIPTS = [f'if{n:02d}' for n in range(1, 11)]
 POPE_SCRIPTS = ['pope01', 'pope02', 'pope03']
 # title cards: titleNN.bin (plate + a still of the scene) and subtitle_NN pictures
 TITLE_CARDS = {'demo08': 1, 'demo10': 2, 'demo12': 3, 'demo14': 4, 'demo16': 5, 'demo18': 6, 'demo20': 7, 'demo21': 8,
@@ -80,7 +80,7 @@ def speaker(voice_file):
     code = m.group(1).lower()
     if code in BY_NUMBER:
         return code, BY_NUMBER[code][1]
-    return code, EXTRA.get(code) or ('Personagem %s' % code)
+    return code, EXTRA.get(code) or (f'Personagem {code}')
 
 
 def slug(text):

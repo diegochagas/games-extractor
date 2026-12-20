@@ -121,8 +121,9 @@ def texture_pngs(images_dir):
 
 def blend_png(path):
     """Texture of an alpha-blended piece: PS2 alpha 0x80 = opaque."""
-    from PIL import Image
     import io
+
+    from PIL import Image
     im = Image.open(path).convert('RGBA')
     im.putalpha(im.getchannel('A').point(lambda a: min(255, a * 2)))
     buf = io.BytesIO()
@@ -148,7 +149,7 @@ class Glb:
     def material(self, texture, blend):
         key = (texture, blend)
         if key not in self.material_of:
-            mat = {'name': 'tex%d%s' % (texture, '_blend' if blend else ''), 'doubleSided': True,
+            mat = {'name': 'tex{:d}{}'.format(texture, '_blend' if blend else ''), 'doubleSided': True,
                    'pbrMetallicRoughness': {'metallicFactor': 0, 'roughnessFactor': 1},
                    'alphaMode': 'BLEND' if blend else 'MASK', 'extensions': {'KHR_materials_unlit': {}}}
             if not blend:
@@ -214,7 +215,7 @@ def to_glb(stage, pngs):
     for (x, y), model in stage['tiles']:
         cx = info['origin'][0] + (x + 0.5) * info['tile']
         cz = info['origin'][1] + (y + 0.5) * info['tile']
-        g.mesh('tile_%d_%d' % (x, y), model, [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [cx, 0, cz, 1]])
+        g.mesh(f'tile_{x:d}_{y:d}', model, [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [cx, 0, cz, 1]])
     for key, prefix in (('objects', 'obj_'), ('specials', 'spe_')):
         for rec, model in stage[key]:
             g.mesh(prefix + rec['name'], model, rec['matrix'])
@@ -228,18 +229,18 @@ def main(argv):
     if len(argv) >= 4 and argv[1] == 'info':
         stage = load(argv[2], argv[3])
         info = stage['list']
-        print('grid %dx%d of %.0f, corner (%.0f, %.0f), %d tiles, %d textures' % (
+        print('grid {:d}x{:d} of {:.0f}, corner ({:.0f}, {:.0f}), {:d} tiles, {:d} textures'.format(
             info['columns'], info['rows'], info['tile'], *info['origin'], len(info['cells']), info['textures']))
         for (x, y), model in stage['tiles']:
-            print('  tile %d,%d: %d parts, %d vertices' % (x, y, len(model['parts']), sum(p['vertices'] for p in model['parts'])))
+            print('  tile {:d},{:d}: {:d} parts, {:d} vertices'.format(x, y, len(model['parts']), sum(p['vertices'] for p in model['parts'])))
         for key in ('objects', 'specials'):
             for rec, model in stage[key]:
-                print('  %s %s at (%.0f, %.0f, %.0f): %d vertices' % (key[:-1], rec['name'], *rec['matrix'][3][:3],
+                print('  {} {} at ({:.0f}, {:.0f}, {:.0f}): {:d} vertices'.format(key[:-1], rec['name'], *rec['matrix'][3][:3],
                                                                    sum(p['vertices'] for p in model['parts'])))
         print('  effects: ' + ', '.join(r['name'] for r in info['effects']))
         for key in ('far', 'sky'):
             if stage[key]:
-                print('  %s: %d parts' % (key, len(stage[key]['parts'])))
+                print('  {}: {:d} parts'.format(key, len(stage[key]['parts'])))
         return 0
     if len(argv) >= 5 and argv[1] == 'glb':
         images = argv[argv.index('--images') + 1] if '--images' in argv else None

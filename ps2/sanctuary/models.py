@@ -26,9 +26,9 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
-import cmps  # noqa: E402
-import fjf  # noqa: E402
-import gmi  # noqa: E402
+import cmps
+import fjf
+import gmi
 
 
 def extra_models(path):
@@ -114,7 +114,7 @@ def main(argv):
     images = os.path.join(dump, 'images')
     models, jobs = [], []
     for name in sorted(os.listdir(afs)):
-        m = re.match(r'(e?\d\d)(s|h)?\.gmi$', name, re.I)
+        m = re.match(r'(e?\d\d)(s|h)?\.gmi$', name, re.IGNORECASE)
         if not m:
             continue
         num, simple = m.group(1).lower(), m.group(2) == 's'
@@ -124,9 +124,9 @@ def main(argv):
         try:
             model = gmi.parse(data)
         except (ValueError, struct.error) as e:
-            print('!! %s: %s' % (name, e))
+            print(f'!! {name}: {e}')
             continue
-        hair = os.path.join(afs, '%sh.gmi' % num)
+        hair = os.path.join(afs, f'{num}h.gmi')
         if not simple and not variant and os.path.exists(hair):
             try:
                 with open(hair, 'rb') as f:
@@ -138,24 +138,24 @@ def main(argv):
         if not simple and not variant:
             head = head_position(model)
             try:
-                add_file = os.path.join(afs, '%sadd.bin' % num)
+                add_file = os.path.join(afs, f'{num}add.bin')
                 if os.path.exists(add_file):
                     extra, add_head = add_parts(add_file)
                     head = head or add_head
                     model['parts'] = model['parts'] + [dict(p, index=len(model['parts']) + i) for i, p in enumerate(extra)]
-                face_file = os.path.join(afs, '%s_face.bin' % num)
+                face_file = os.path.join(afs, f'{num}_face.bin')
                 if os.path.exists(face_file):
                     model['parts'] = model['parts'] + [dict(p, index=len(model['parts']) + i) for i, p in enumerate(face_parts(face_file, head))]
             except (ValueError, struct.error):
                 pass
-        label = names.BY_NUMBER[num][3] if num in names.BY_NUMBER else ('extra-%s' % num if num.startswith('e') else 'outros-%s' % num)
-        face = first_png(os.path.join(images, '%s_face.tpl' % num))
-        env = nth_png(os.path.join(images, '%s.tpl' % num), 1)
-        variants = [('', first_png(os.path.join(images, '%s.tpl' % num)))]
-        if not simple and os.path.isdir(os.path.join(images, '%sa.tpl' % num)):
-            variants.append(('_cor2', first_png(os.path.join(images, '%sa.tpl' % num))))
+        label = names.BY_NUMBER[num][3] if num in names.BY_NUMBER else (f'extra-{num}' if num.startswith('e') else f'outros-{num}')
+        face = first_png(os.path.join(images, f'{num}_face.tpl'))
+        env = nth_png(os.path.join(images, f'{num}.tpl'), 1)
+        variants = [('', first_png(os.path.join(images, f'{num}.tpl')))]
+        if not simple and os.path.isdir(os.path.join(images, f'{num}a.tpl')):
+            variants.append(('_cor2', first_png(os.path.join(images, f'{num}a.tpl'))))
         for suffix, body in variants:
-            ident = '%s%s%s%s' % (label, variant, '_simples' if simple else '', suffix)
+            ident = '{}{}{}{}'.format(label, variant, '_simples' if simple else '', suffix)
             path = os.path.join(out, ident + '.glb')
             with open(path, 'wb') as f:
                 f.write(gmi.to_glb(model, (body, face), env=env))
@@ -172,7 +172,7 @@ def main(argv):
         json.dump(models, f, ensure_ascii=False, indent=1)
     with open(os.path.join(dump, 'text', 'render_jobs.json'), 'w', encoding='utf-8') as f:
         json.dump(jobs, f, ensure_ascii=False, indent=1)
-    print('%d models -> %s, %d render jobs' % (len(models), out, len(jobs)))
+    print(f'{len(models):d} models -> {out}, {len(jobs):d} render jobs')
     return 0
 
 

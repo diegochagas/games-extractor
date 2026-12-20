@@ -16,7 +16,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import psmf  # noqa: E402
+import psmf
 
 WIDTH, HEIGHT, RATE = 480, 272, '30000/1001'
 FRAME_BYTES = WIDTH * HEIGHT * 3 // 2
@@ -36,8 +36,8 @@ def cues(srt):
 
 def encode(frames, crf):
     cmd = ['ffmpeg', '-hide_banner', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'yuv420p',
-           '-s', '%dx%d' % (WIDTH, HEIGHT), '-r', RATE, '-i', 'pipe:0', '-c:v', 'libx264', '-preset', 'slow',
-           '-profile:v', 'main', '-level', '2.1', '-crf', '%.2f' % crf, '-x264-params', X264,
+           '-s', f'{WIDTH:d}x{HEIGHT:d}', '-r', RATE, '-i', 'pipe:0', '-c:v', 'libx264', '-preset', 'slow',
+           '-profile:v', 'main', '-level', '2.1', '-crf', f'{crf:.2f}', '-x264-params', X264,
            '-pix_fmt', 'yuv420p', '-f', 'h264', 'pipe:1']
     return subprocess.run(cmd, input=frames, stdout=subprocess.PIPE, check=True).stdout
 
@@ -61,7 +61,7 @@ def fit(frames, room):
     if best is None:
         best = encode(frames, 51)
         if len(best) > room:
-            raise ValueError('a group of %d pictures does not fit %d bytes' % (len(frames) // FRAME_BYTES, room))
+            raise ValueError(f'a group of {len(frames) // FRAME_BYTES:d} pictures does not fit {room:d} bytes')
     return best
 
 
@@ -89,14 +89,14 @@ def main(argv):
         raw = os.path.join(tmp, 'frames.yuv')
         text = os.path.join(tmp, 'subs.srt')
         Path(text).write_text(Path(srt).read_text(encoding='utf-8'), encoding='utf-8')
-        style = ('FontName=%s,FontSize=%s,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,'
-                 'BorderStyle=1,Outline=1.6,Shadow=0.6,MarginV=14,MarginL=24,MarginR=24' % (opts['--font'], opts['--size']))
-        vf = "setpts=PTS-STARTPTS,subtitles=%s:force_style='%s'" % (text.replace(':', r'\:'), style)
+        style = ('FontName={},FontSize={},Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,'
+                 'BorderStyle=1,Outline=1.6,Shadow=0.6,MarginV=14,MarginL=24,MarginR=24'.format(opts['--font'], opts['--size']))
+        vf = "setpts=PTS-STARTPTS,subtitles={}:force_style='{}'".format(text.replace(':', r'\:'), style)
         subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-i', source, '-an', '-vf', vf,
                         '-fps_mode', 'passthrough', '-f', 'rawvideo', '-pix_fmt', 'yuv420p', raw], check=True)
         total = os.path.getsize(raw) // FRAME_BYTES
         if total != len(movie.units):
-            raise ValueError('%d pictures decoded, the movie has %d' % (total, len(movie.units)))
+            raise ValueError(f'{total:d} pictures decoded, the movie has {len(movie.units):d}')
         new = bytearray()
         again = 0
         with open(raw, 'rb') as f:
@@ -108,8 +108,7 @@ def main(argv):
                     f.seek(first * FRAME_BYTES)
                     got = fit(f.read(count * FRAME_BYTES), int(min(grp['room'], len(old) + 4096) * 0.985))
                     if len(psmf.units(got)) != count:
-                        raise ValueError('group at picture %d: %d pictures encoded, %d expected'
-                                         % (first, len(psmf.units(got)), count))
+                        raise ValueError(f'group at picture {first:d}: {len(psmf.units(got)):d} pictures encoded, {count:d} expected')
                     new += got
                     again += 1
                 else:
@@ -117,8 +116,7 @@ def main(argv):
         result = psmf.replace_video(data, bytes(new))
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     Path(out).write_bytes(result)
-    print('%s: %d of %d groups encoded again, %d subtitles, %d bytes (the original has %d)'
-          % (os.path.basename(out), again, len(movie.groups), len(shown), len(result), len(data)))
+    print(f'{os.path.basename(out)}: {again:d} of {len(movie.groups):d} groups encoded again, {len(shown):d} subtitles, {len(result):d} bytes (the original has {len(data):d})')
     return 0
 
 

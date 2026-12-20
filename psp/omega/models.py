@@ -15,13 +15,13 @@ usage: models.py FILES_DIR OUT_DIR [--workers N]    -> OUT_DIR/models/**.glb, OU
 import json
 import os
 import sys
-from pathlib import Path
 from multiprocessing import Pool
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import gmo  # noqa: E402
-import gmo2glb  # noqa: E402
-from omega import names  # noqa: E402
+import gmo
+import gmo2glb
+from omega import names
 
 VARIANTS = [('normal', 'NORMAL.GMO', 'NORMAL.PAC', 'APPENDAGE_NORMAL.PAC'),
             ('half', 'NORMAL.GMO', 'HALF.PAC', 'APPENDAGE_NORMAL.PAC'),
@@ -82,11 +82,11 @@ def plan(files, out):
                                 attach.append(dict(point, file=os.path.join(extra, n)))
                             else:
                                 attach.append({'file': os.path.join(extra, n), 'bone': 'loc_' + parts[1]})
-                texdir = os.path.join(chars, '%s_%s.pac' % (code, colour))
+                texdir = os.path.join(chars, f'{code}_{colour}.pac')
                 texdir = find(texdir, tex) if os.path.isdir(texdir) else None
                 if not src or not texdir:
                     continue
-                ident = 'characters/%s/%s_%s_%s' % (code, code, colour, variant)
+                ident = f'characters/{code}/{code}_{colour}_{variant}'
                 first = colour == '00' and variant == 'normal'
                 jobs.append({'id': ident, 'kind': 'character', 'code': code, 'colour': colour, 'variant': variant,
                              'source': src, 'textures': [texdir], 'motions': motions if first else [],
@@ -97,14 +97,14 @@ def plan(files, out):
         folder = os.path.join(maps, stage)
         for n in sorted(os.listdir(folder)):
             if n.lower().endswith('.gmo'):
-                ident = 'stages/%s/%s' % (stage[:-4], n[:-4].lower())
+                ident = f'stages/{stage[:-4]}/{n[:-4].lower()}'
                 jobs.append({'id': ident, 'kind': 'stage' if n.upper().startswith('MAP') else 'stage_object',
                              'stage': stage[:-4], 'source': os.path.join(folder, n), 'textures': [folder],
                              'motions': [], 'glb': os.path.join(out, 'models', ident + '.glb')})
     glob = os.path.join(files, 'common', 'globalobject.pac')
     for n in sorted(os.listdir(glob)):
         if n.lower().endswith('.gmo'):
-            ident = 'backgrounds/%s' % n[:-4].lower()
+            ident = f'backgrounds/{n[:-4].lower()}'
             jobs.append({'id': ident, 'kind': 'background', 'source': os.path.join(glob, n), 'textures': [glob],
                          'motions': [], 'glb': os.path.join(out, 'models', ident + '.glb')})
     return jobs
@@ -115,8 +115,8 @@ def run(job):
         rep = gmo2glb.convert(job['source'], job['glb'], job['textures'], job['motions'],
                               job.get('attachments', ()))
         return job['id'], rep, None
-    except Exception as e:                                       # reported at the end
-        return job['id'], None, '%s: %s' % (type(e).__name__, e)
+    except Exception as e:  # noqa: BLE001 - reported at the end
+        return job['id'], None, f'{type(e).__name__}: {e}'
 
 
 def render_jobs(jobs):
@@ -166,9 +166,7 @@ def main(argv):
     for ident, err in failed:
         print('FAILED', ident, err)
     missing = sum(len(j['missing_textures']) for j in good)
-    print('%d models, %d failed, %d triangles, %d animations, %d missing textures'
-          % (len(good), len(failed), sum(j['triangles'] for j in good),
-             sum(j['animations'] for j in good), missing))
+    print('{:d} models, {:d} failed, {:d} triangles, {:d} animations, {:d} missing textures'.format(len(good), len(failed), sum(j['triangles'] for j in good), sum(j['animations'] for j in good), missing))
     for j in good:
         if j['missing_textures']:
             print('  missing textures in', j['id'], j['missing_textures'][:5])

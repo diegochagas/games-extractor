@@ -9,7 +9,7 @@
 #   HADES_WORK   work folder with node_modules (docx@8) and the image cache (default ~/.cache/hades-story)
 #   DOCX_ODT     the image-skills docx-odt-convert script (default: a image-skills checkout next to this repo)
 #   AI_SERVER_URL base URL of the AI server's OpenAI-compatible API (required for translation, no default)
-#   LLM_MODEL    translation model on the AI server (default qwen4-35b-a3b)
+#   LLM_MODEL    translation model on the AI server (default muse-glimmer-1.5-30b-low)
 set -euo pipefail
 MODE="${1:-}"
 HERE="$(cd "$(dirname "$0")" && pwd)"

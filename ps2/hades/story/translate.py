@@ -9,7 +9,7 @@ usage: translate.py run DUMP [--model NAME] [--batch N] [--limit N]
 Cache: DUMP/text/translation/pt-BR.json = {sha1 of the English text: pt-BR}. `glossary.json`
 holds the Brazilian names of characters, places and techniques.
 Environment: AI_SERVER_URL (required, no default: base URL of the AI server's OpenAI-compatible API,
-e.g. http://HOST:PORT), LLM_MODEL (default qwen4-35b-a3b; GET $AI_SERVER_URL/v1/models lists the ids).
+e.g. http://HOST:PORT), LLM_MODEL (default muse-glimmer-1.5-30b-low; GET $AI_SERVER_URL/v1/models lists the ids).
 """
 import hashlib
 import json
@@ -22,7 +22,7 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 AI_SERVER_ENV = 'AI_SERVER_URL'
-MODEL = os.environ.get('LLM_MODEL', 'qwen4-35b-a3b')
+MODEL = os.environ.get('LLM_MODEL', 'muse-glimmer-1.5-30b-low')
 RULES = (
     'Você é tradutor profissional de Saint Seiya (Os Cavaleiros do Zodíaco). Traduza cada fala do jogo "Saint Seiya: '
     'The Hades" (a saga de Hades: Santuário, Inferno) do inglês para o português do Brasil: diálogo natural e falado, '

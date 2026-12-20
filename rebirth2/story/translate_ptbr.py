@@ -11,7 +11,7 @@ the new lines. What differs is the naming rule: here characters and techniques k
 Japanese names (`glossary.json`), not the Brazilian dub's. A string that is exactly a glossary
 name is not sent to the model at all.
 Environment: AI_SERVER_URL (required, no default: base URL of the AI server's OpenAI-compatible API,
-e.g. http://HOST:PORT), LLM_MODEL (default qwen4-35b-a3b).
+e.g. http://HOST:PORT), LLM_MODEL (default muse-glimmer-1.5-30b-low).
 """
 import importlib.util
 import json

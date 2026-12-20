@@ -5,7 +5,8 @@ The bundle holds every Lua script of the game as a TextAsset (4,000+, plain text
 the ones under `luaconfig/`: `return _G.ConstClass("RoleConfig", {format={...}, [id]={...}})`, rows
 stored positionally. `format` names the columns: {column: {v_i = position, v_t = type, s_t = sub
 format}} with v_t 1 integer, 2 boolean, 3 string, 4 free value, 5 array (s_t = [element format]),
-6 record (s_t = {field: format}). Text columns hold keys (`LC_ROLE_role_name_short_1001`) of
+6 record (s_t = {field: format}). A column with v_k = true (no v_i) is the row's own [key]: game data
+2026121701 (2026-12-17) moved `id` there, so the rows no longer carry it. Text columns hold keys (`LC_ROLE_role_name_short_1001`) of
 `luaconfig/language/languagepackage_cn.lua`.
 
 usage: tables.py scripts BUNDLE LUA_DIR     every script of the bundle -> LUA_DIR/<path>.lua (needs UnityPy)
@@ -53,13 +54,15 @@ def decode_value(value: Any, spec: dict) -> Any:
     return value
 
 
-def decode_record(value: Any, fields: dict[str, dict]) -> Any:
-    """A positional record -> {field: value} (fields left nil are dropped)."""
+def decode_record(value: Any, fields: dict[str, dict], key: Any = None) -> Any:
+    """A positional record -> {field: value} (fields left nil are dropped); key columns (v_k) get the row's key."""
     if not isinstance(value, (list, dict)):
         return value
     cells = positional(value)
-    out = {}
+    out = {name: key for name, spec in fields.items() if spec.get('v_k') and key is not None}
     for name, spec in sorted(fields.items(), key=lambda kv: kv[1].get('v_i', 0)):
+        if spec.get('v_k'):
+            continue
         cell = decode_value(cells.get(spec.get('v_i')), spec)
         if cell is not None:
             out[name] = cell
@@ -70,12 +73,13 @@ def decode_table(table: dict) -> tuple[list[str], list[dict]]:
     """A parsed ConstClass table -> (column names in order, records). Rows keep the file's order.
 
     Example: decode_table({'format': {'id': {'v_i': 1, 'v_t': 1}}, 7: [7]}) == (['id'], [{'id': 7}])
+    Example: decode_table({'format': {'id': {'v_k': True, 'v_t': 1}}, 7: []}) == (['id'], [{'id': 7}])
     """
     fmt = table.get('format')
     if not isinstance(fmt, dict):
         return [], []
     columns = [name for name, _ in sorted(fmt.items(), key=lambda kv: kv[1].get('v_i', 0))]
-    records = [decode_record(row, fmt) for key, row in table.items() if key != 'format']
+    records = [decode_record(row, fmt, key) for key, row in table.items() if key != 'format']
     return columns, [r for r in records if isinstance(r, dict)]
 
 

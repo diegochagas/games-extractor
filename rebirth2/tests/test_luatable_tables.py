@@ -62,6 +62,18 @@ class TablesTest(unittest.TestCase):
                                       'unlock': [{'desc': 'need', 'value': 3}, {'value': 5}], 'skip': {'type': 2}})
         self.assertEqual(records[1], {'id': 1002, 'name': 'LC_ROLE_name_1002'})   # nil cells dropped
 
+    def test_key_columns_take_the_row_key(self):
+        # game data 2026121701: `id` and `clothid` are v_k columns, held only by the row's [key]
+        lua = '''return _G.ConstClass("HeroConfig", {
+    format={clothid={v_k=true,v_t=1},hero_star={s_t={{v_i=1,v_t=1}},v_i=1,v_t=5},id={v_k=true,v_t=1},stage={v_i=2,v_t=1}},
+    [1131]={{11310,11311},2},
+    [1132]={{11320},nil},
+})'''
+        columns, records = tables.decode_table(luatable.parse_lua_table_file(lua).value)
+        self.assertEqual(set(columns), {'clothid', 'hero_star', 'id', 'stage'})
+        self.assertEqual(records, [{'clothid': 1131, 'id': 1131, 'hero_star': [11310, 11311], 'stage': 2},
+                                   {'clothid': 1132, 'id': 1132, 'hero_star': [11320]}])
+
     def test_convert_dir_writes_tables_language_and_columns(self):
         with tempfile.TemporaryDirectory() as tmp:
             config = os.path.join(tmp, 'lua', 'luaconfig', 'game', 'role')

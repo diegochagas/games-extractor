@@ -12,7 +12,6 @@ usage: scenes.py dump AFS_DIR OUT_DIR    -> OUT_DIR/scenes.json
 """
 import json
 import os
-import re
 import struct
 import sys
 
@@ -41,7 +40,7 @@ def tokens(data):
         elif b == 0xFF and i == len(data) - 1:
             break
         else:
-            raise ValueError('unknown byte 0x%02x at 0x%x' % (b, i))
+            raise ValueError(f'unknown byte 0x{b:02x} at 0x{i:x}')
     return out
 
 
@@ -118,7 +117,7 @@ def main(argv):
         with open(argv[2], 'rb') as f:
             data = f.read()
         for cid, layer, vals in commands(data):
-            print('%3d %3d  %s' % (cid, layer, vals))
+            print(f'{cid:3d} {layer:3d}  {vals}')
         return 0
     if len(argv) == 4 and argv[1] == 'dump':
         src, out = argv[2], argv[3]
@@ -136,13 +135,10 @@ def main(argv):
             try:
                 scenes.append(parse(name, data))
             except ValueError as e:
-                print('!! %s: %s' % (name, e))
+                print(f'!! {name}: {e}')
         with open(os.path.join(out, 'scenes.json'), 'w', encoding='utf-8') as f:
             json.dump(scenes, f, ensure_ascii=False, indent=1)
-        print('%d scripts, %d pages, %d voices, %d text-only entries -> %s' % (
-            len(scenes), sum(len(s['pages']) for s in scenes),
-            sum(1 for s in scenes for ln in s['lines'] if ln['voice']),
-            sum(1 for s in scenes for ln in s['lines'] if not ln['voice']), out))
+        print('{:d} scripts, {:d} pages, {:d} voices, {:d} text-only entries -> {}'.format(len(scenes), sum(len(s['pages']) for s in scenes), sum(1 for s in scenes for ln in s['lines'] if ln['voice']), sum(1 for s in scenes for ln in s['lines'] if not ln['voice']), out))
         return 0
     print(__doc__)
     return 2

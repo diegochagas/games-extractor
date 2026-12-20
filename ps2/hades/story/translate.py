@@ -34,7 +34,7 @@ RULES = (
     'interjeição curta. Responda SOMENTE com JSON: uma lista de objetos {"i": número, "pt": "tradução"}, um por item, '
     'na mesma ordem.'
 )
-ENGLISH_WORDS = re.compile(r"\b(the|you|your|what|this|that|with|have|will|shall|and|not|are)\b", re.I)
+ENGLISH_WORDS = re.compile(r"\b(the|you|your|what|this|that|with|have|will|shall|and|not|are)\b", re.IGNORECASE)
 
 
 def key_of(text):
@@ -101,7 +101,8 @@ def answer_text(reply: dict) -> str:
     except (KeyError, IndexError, TypeError):
         content = None
     if not isinstance(content, str):
-        raise ValueError(f'chat completion without choices[0].message.content text: {json.dumps(reply)[:300]}')
+        raise ValueError(  # noqa: TRY004 - a wrong answer shape, retried like any bad value
+            f'chat completion without choices[0].message.content text: {json.dumps(reply)[:300]}')
     return content
 
 
@@ -115,7 +116,7 @@ def parse_answer(answer, n):
     try:
         data = json.loads(answer)
     except json.JSONDecodeError:
-        m = re.search(r'\[.*\]', answer, re.S)
+        m = re.search(r'\[.*\]', answer, re.DOTALL)
         if not m:
             return {}
         try:

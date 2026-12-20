@@ -17,15 +17,16 @@ import os
 import re
 import shutil
 import sys
+from pathlib import Path
 
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from hades import names  # noqa: E402
+from hades import names
 
 PICS = 'Imagens'
 MOVIES = {'gx_jp': 'abertura-japonesa', 'gx_us': 'abertura-internacional', 'atari': 'logotipo-atari'}
-BATTLE = re.compile(r'^(sel|win|con|start|entry|btl)_?(\d\d)_', re.I)
+BATTLE = re.compile(r'^(sel|win|con|start|entry|btl)_?(\d\d)_', re.IGNORECASE)
 VIEW = {'front': 'frente', 'side': 'lado', 'back': 'costas', 'three_quarter': 'tres-quartos', 'top': 'de-cima'}
 
 
@@ -41,7 +42,7 @@ class Copier:
         n = 2
         while dest in self.written:
             stem, ext = os.path.splitext(name)
-            dest = os.path.join(self.out, folder, '%s-%d%s' % (stem, n, ext))
+            dest = os.path.join(self.out, folder, f'{stem}-{n:d}{ext}')
             n += 1
         self.written.add(dest)
         shutil.copyfile(src, dest)
@@ -64,7 +65,7 @@ def md5(path):
 
 def who(num):
     r = names.BY_NUMBER.get(num)
-    return r[3] if r else ('extra-%s' % num if num.startswith('e') else 'outros-%s' % num)
+    return r[3] if r else (f'extra-{num}' if num.startswith('e') else f'outros-{num}')
 
 
 def main(argv):
@@ -77,22 +78,22 @@ def main(argv):
     for name in sorted(os.listdir(img)):
         path = os.path.join(img, name)
         low = name.lower()
-        rel = lambda p: os.path.relpath(p, path).replace('/', '-')  # noqa: E731
+        rel = lambda p, path=path: os.path.relpath(p, path).replace('/', '-')
         m = re.match(r'(nametag|facetag)_(\d\d)_(\w\w)\.fjf$', low)
         if m:
             lang = names.LANGUAGES.get(m.group(3), m.group(3))
             for p in pngs(path):
-                c.copy(p, '%s/%s/%s' % (PICS, 'Nomes dos personagens' if m.group(1) == 'nametag' else 'Rostos dos personagens', lang),
-                       '%s-%s-%s' % (m.group(2), who(m.group(2)), rel(p)))
+                c.copy(p, '{}/{}/{}'.format(PICS, 'Nomes dos personagens' if m.group(1) == 'nametag' else 'Rostos dos personagens', lang),
+                       f'{m.group(2)}-{who(m.group(2))}-{rel(p)}')
             continue
         m = re.match(r'chartag_(\d\d)\.fjf$', low)
         if m:
             for p in pngs(path):
-                c.copy(p, '%s/Etiquetas dos personagens' % PICS, '%s-%s-%s' % (m.group(1), who(m.group(1)), rel(p)))
+                c.copy(p, f'{PICS}/Etiquetas dos personagens', f'{m.group(1)}-{who(m.group(1))}-{rel(p)}')
             continue
         m = re.match(r'charstand(e?\d+)a?\.png$', low)
         if m:
-            c.copy(path, '%s/Arte dos personagens (do jogo anterior)' % PICS, low)
+            c.copy(path, f'{PICS}/Arte dos personagens (do jogo anterior)', low)
             continue
         m = re.match(r'(e?\d\d)(a)?(~\d)?(_face)?\.tpl$', low)
         if m:
@@ -100,41 +101,41 @@ def main(argv):
             sub = '-'.join(x for x in [label, 'cor-2' if m.group(2) else '', 'rosto' if m.group(4) else '',
                                        'variante' + m.group(3)[1:] if m.group(3) else ''] if x)
             for p in pngs(path):
-                c.copy(p, '%s/Texturas dos modelos/%s' % (PICS, label), '%s-%s' % (sub, rel(p)), kind='texture')
+                c.copy(p, f'{PICS}/Texturas dos modelos/{label}', f'{sub}-{rel(p)}', kind='texture')
             continue
         m = re.match(r'(\d\d)_(smash_[abc]|resident|rec_smash_[abc]|rec_resident)\.bin$', low)
         if m:
             for p in pngs(path):
-                c.copy(p, '%s/Texturas dos modelos/%s' % (PICS, who(m.group(1))), 'pacote-%s-%s' % (m.group(2), rel(p)), kind='texture')
+                c.copy(p, f'{PICS}/Texturas dos modelos/{who(m.group(1))}', f'pacote-{m.group(2)}-{rel(p)}', kind='texture')
             continue
         m = re.match(r'(dm\d+|hk\d+)(_tex)?\.bin$', low)
         if m:
             for p in pngs(path):
-                c.copy(p, '%s/Texturas dos cenários/%s' % (PICS, m.group(1)), rel(p), kind='texture')
+                c.copy(p, f'{PICS}/Texturas dos cenários/{m.group(1)}', rel(p), kind='texture')
             continue
         m = re.match(r'(\d{4}|\d[amr]\d\d)_(\d+)_(\d+).*\.bin$', low) or re.match(r'(\d\d)_(\d+)_(\d+).*\.bin$', low)
         if m:
             for p in pngs(path):
-                c.copy(p, '%s/Cenas da história/%s' % (PICS, m.group(1)), '%s-%s' % (low[:-4], rel(p)), kind='texture')
+                c.copy(p, f'{PICS}/Cenas da história/{m.group(1)}', f'{low[:-4]}-{rel(p)}', kind='texture')
             continue
         if re.match(r'(nd\d+_[abc]_\d+|\d+-\d+_\d+[ab]?|\d+a)\.png$', low):
-            c.copy(path, '%s/Efeitos' % PICS, low)
+            c.copy(path, f'{PICS}/Efeitos', low)
             continue
         if re.match(r'eff_\d+[ab](_esb)?\.bin$', low):
             for p in pngs(path):
-                c.copy(p, '%s/Efeitos/%s' % (PICS, low[:-4]), rel(p))
+                c.copy(p, f'{PICS}/Efeitos/{low[:-4]}', rel(p))
             continue
         m = re.match(r'([a-z_]+?)_(du|fr|it|jp|sp|uk|us)\.(tpl|fjf|bin)$', low)
         if m:
             lang = names.LANGUAGES.get(m.group(2), m.group(2))
             for p in pngs(path):
-                c.copy(p, '%s/Interface/%s/%s' % (PICS, lang, m.group(1)), rel(p), kind='interface')
+                c.copy(p, f'{PICS}/Interface/{lang}/{m.group(1)}', rel(p), kind='interface')
             continue
         if os.path.isdir(path):
             for p in pngs(path):
-                c.copy(p, '%s/Interface/%s' % (PICS, low.split('.')[0]), rel(p), kind='interface')
+                c.copy(p, '{}/Interface/{}'.format(PICS, low.split('.')[0]), rel(p), kind='interface')
         elif low.endswith('.png'):
-            c.copy(path, '%s/Interface' % PICS, low, kind='interface')
+            c.copy(path, f'{PICS}/Interface', low, kind='interface')
 
     rdir = os.path.join(dump, 'renders', 'characters')
     for ident in sorted(os.listdir(rdir)) if os.path.isdir(rdir) else []:
@@ -143,13 +144,13 @@ def main(argv):
             if os.path.exists(src):
                 im = Image.open(src).convert('RGBA')
                 box = im.getbbox()
-                dest = os.path.join(out, '%s/Modelos 3D dos personagens/%s' % (PICS, ident.split('_')[0]), '%s-%s.png' % (ident.replace('_', '-'), label))
+                dest = os.path.join(out, '{}/Modelos 3D dos personagens/{}'.format(PICS, ident.split('_')[0]), '{}-{}.png'.format(ident.replace('_', '-'), label))
                 os.makedirs(os.path.dirname(dest), exist_ok=True)
                 (im.crop(box) if box else im).save(dest)
                 c.index.append({'file': dest, 'source': src, 'kind': 'render'})
     sdir = os.path.join(dump, 'renders', 'stages')
     spath = os.path.join(dump, 'text', 'stages.json')
-    stage_names = {st['id'].split('/')[-1]: st['slug'] for st in json.load(open(spath, encoding='utf-8'))} if os.path.exists(spath) else {}
+    stage_names = {st['id'].split('/')[-1]: st['slug'] for st in json.loads(Path(spath).read_text(encoding='utf-8'))} if os.path.exists(spath) else {}
     for ident in sorted(os.listdir(sdir)) if os.path.isdir(sdir) else []:
         base = ident.replace('_completo', '')
         slug_ = stage_names.get(base, base)
@@ -158,7 +159,7 @@ def main(argv):
             if os.path.exists(src):
                 im = Image.open(src).convert('RGBA')
                 box = im.getbbox()
-                dest = os.path.join(out, '%s/Cenários/%s' % (PICS, slug_), '%s-%s%s.png' % (slug_, label, '-com-cenario-distante' if ident.endswith('_completo') else ''))
+                dest = os.path.join(out, f'{PICS}/Cenários/{slug_}', '{}-{}{}.png'.format(slug_, label, '-com-cenario-distante' if ident.endswith('_completo') else ''))
                 os.makedirs(os.path.dirname(dest), exist_ok=True)
                 (im.crop(box) if box else im).save(dest)
                 c.index.append({'file': dest, 'source': src, 'kind': 'render'})
@@ -170,7 +171,7 @@ def main(argv):
     vdir = os.path.join(dump, 'video')
     for n in sorted(os.listdir(vdir)) if os.path.isdir(vdir) else []:
         if n.endswith('.mp4'):
-            c.copy(os.path.join(vdir, n), 'Vídeos', '%s.mp4' % MOVIES.get(n[:-4], n[:-4]), kind='video')
+            c.copy(os.path.join(vdir, n), 'Vídeos', f'{MOVIES.get(n[:-4], n[:-4])}.mp4', kind='video')
 
     adir = os.path.join(dump, 'audio')
     spath = os.path.join(dump, 'text', 'scenes.json')
@@ -198,7 +199,7 @@ def main(argv):
         low = stem.lower()
         if low.startswith('story'):
             _code, speaker = names.speaker(stem)
-            c.copy(src, 'Música/Vozes/História/' + chapter_of.get(low, 'sem-cena'), '%s-%s.ogg' % (stem, names.slug(speaker)), kind='voice')
+            c.copy(src, 'Música/Vozes/História/' + chapter_of.get(low, 'sem-cena'), f'{stem}-{names.slug(speaker)}.ogg', kind='voice')
         elif BATTLE.match(stem):
             c.copy(src, 'Música/Vozes/Batalha/' + who(BATTLE.match(stem).group(2)), n, kind='voice')
         elif re.match(r'(b\d+|p\d+|j\d+|n\d+|test)$', low):
@@ -211,7 +212,7 @@ def main(argv):
     kinds = {}
     for e in c.index:
         kinds[e['kind']] = kinds.get(e['kind'], 0) + 1
-    print('%d files -> %s  %s' % (len(c.index), out, kinds))
+    print(f'{len(c.index):d} files -> {out}  {kinds}')
     return 0
 
 

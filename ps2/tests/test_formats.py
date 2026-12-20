@@ -1,8 +1,8 @@
 import io
 import json
 import os
-import sys
 import struct
+import sys
 import tempfile
 import unittest
 
@@ -12,20 +12,22 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
 
-import afs  # noqa: E402
-import cmps  # noqa: E402
-import fjf  # noqa: E402
-import msg  # noqa: E402
-import tim2  # noqa: E402
-import gmi  # noqa: E402
-import sebank  # noqa: E402
-import stage  # noqa: E402
-from sanctuary import names  # noqa: E402
-from sanctuary import scenes  # noqa: E402
-from sanctuary import models as smodels  # noqa: E402
-from hades import names as hnames  # noqa: E402
-from hades import scenes as hscenes  # noqa: E402
-from tests import fixtures  # noqa: E402
+import afs
+import cmps
+import fjf
+import gmi
+import msg
+import sebank
+import stage
+import tim2
+from hades import names as hnames
+from hades import scenes as hscenes
+from sanctuary import models as smodels
+from sanctuary import (
+    names,
+    scenes,
+)
+from tests import fixtures
 
 
 class AfsTest(unittest.TestCase):

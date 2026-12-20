@@ -27,7 +27,7 @@ def audio(src, out, workers=4):
     with ThreadPoolExecutor(workers) as pool:
         codes = list(pool.map(lambda j: run(['-i', j[0], '-c:a', 'libvorbis', '-q:a', '5', j[1]]), jobs))
     bad = [j[0] for j, c in zip(jobs, codes) if c]
-    print('%d files converted, %d failed -> %s' % (len(jobs) - len(bad), len(bad), out))
+    print(f'{len(jobs) - len(bad):d} files converted, {len(bad):d} failed -> {out}')
     for b in bad:
         print('!! ' + b)
     return 0
@@ -46,7 +46,7 @@ def video(src, out):
                 print('!! ' + name)
             else:
                 n += 1
-    print('%d movies -> %s' % (n, out))
+    print(f'{n:d} movies -> {out}')
     return 0
 
 

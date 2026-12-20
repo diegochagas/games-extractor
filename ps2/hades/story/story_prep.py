@@ -10,8 +10,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-from hades import names  # noqa: E402
-from sanctuary.story.story_prep import Cache, duration, frames, pngs, render  # noqa: E402
+from hades import names
+from sanctuary.story.story_prep import Cache, duration, frames, pngs, render
 
 MOVIES = [('gx_jp', 'Abertura (versão japonesa)'), ('gx_us', 'Abertura (versão internacional)'), ('atari', 'Logotipo da Atari')]
 
@@ -62,12 +62,12 @@ def main(argv):
     for num, short, full, slug_ in names.ROSTER:
         renders = {}
         for suffix, label in (('', 'Cor 1'), ('_cor2', 'Cor 2'), ('_h', 'Variante h'), ('_h_cor2', 'Variante h, cor 2')):
-            views = {v: img('renders/characters/%s%s/%s.png' % (slug_, suffix, v), 330, 420, crop=True) for v in ('front', 'side', 'back', 'three_quarter')}
+            views = {v: img(f'renders/characters/{slug_}{suffix}/{v}.png', 330, 420, crop=True) for v in ('front', 'side', 'back', 'three_quarter')}
             if views['front']:
                 renders[suffix or 'cor1'] = {'label': label, 'views': views}
         minfo = next((m for m in models_info if m['name'] == slug_ and not m['simple'] and m['colour'] == 1 and not m.get('variant')), None)
         skills = []
-        rows = msg.get('skill_%s_uk.msg' % num, {})
+        rows = msg.get(f'skill_{num}_uk.msg', {})
         rows = rows.get('jp') or []
         for s in rows:
             r = render(s)
@@ -76,19 +76,19 @@ def main(argv):
         fighters.append({'number': num, 'name': short, 'full': full, 'english': unlock[67 + int(num)] if 67 + int(num) < len(unlock) else '',
                          'renders': renders, 'skills': skills,
                          'model': {'bones': minfo['bones'], 'triangles': minfo['triangles'], 'parts': minfo['parts']} if minfo else None,
-                         'nametag': img(first('nametag_%s_uk.fjf' % num) or 'x', 200, 60, crop=True),
-                         'face': img(first('facetag_%s_uk.fjf' % num) or 'x', 120, 120)})
+                         'nametag': img(first(f'nametag_{num}_uk.fjf') or 'x', 200, 60, crop=True),
+                         'face': img(first(f'facetag_{num}_uk.fjf') or 'x', 120, 120)})
     book['fighters'] = fighters
     book['extra_models'] = [{'name': m['name'], 'file': m['file'], 'triangles': m['triangles'],
-                             'front': img('renders/%s/front.png' % m['id'], 300, 400, crop=True)}
+                             'front': img('renders/{}/front.png'.format(m['id']), 300, 400, crop=True)}
                             for m in models_info if m['name'].startswith('extra') and not m['simple'] and m['colour'] == 1 and not m.get('variant')]
     spath = os.path.join(text, 'stages.json')
-    stages_info = json.load(open(spath, encoding='utf-8')) if os.path.exists(spath) else []
+    stages_info = json.loads(Path(spath).read_text(encoding='utf-8')) if os.path.exists(spath) else []
     book['stages'] = [{'id': st['id'].split('/')[-1], 'name': st['name'], 'tiles': st['tiles'], 'objects': st['objects'],
                        'triangles': st['triangles'], 'far': st['far'],
-                       'aerial': img('renders/%s/aerial.png' % st['id'], 560, 420, crop=True),
-                       'top': img('renders/%s/top.png' % st['id'], 300, 300, crop=True),
-                       'completo': img('renders/%s_completo/aerial.png' % st['id'], 560, 420, crop=True) if st['far'] else None}
+                       'aerial': img('renders/{}/aerial.png'.format(st['id']), 560, 420, crop=True),
+                       'top': img('renders/{}/top.png'.format(st['id']), 300, 300, crop=True),
+                       'completo': img('renders/{}_completo/aerial.png'.format(st['id']), 560, 420, crop=True) if st['far'] else None}
                       for st in stages_info]
     # chapters
     stats = {'lines': 0, 'translated': 0, 'fixed': 0, 'untranslated': 0}

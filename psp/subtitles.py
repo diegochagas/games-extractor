@@ -9,6 +9,7 @@ TRANSLATION.json is a list with one text per segment (null or "" = no subtitle f
 the rest of its sentence, and subtitles too short to read. `mux` adds the subtitles to an MP4 as
 a text track (the picture and the sound are copied as they are).
 """
+import itertools
 import json
 import subprocess
 import sys
@@ -19,8 +20,8 @@ MIN_SECONDS, CHARS_PER_SECOND, LINE = 1.2, 17.0, 42
 
 
 def stamp(t):
-    ms = int(round(t * 1000))
-    return '%02d:%02d:%02d,%03d' % (ms // 3600000, ms // 60000 % 60, ms // 1000 % 60, ms % 1000)
+    ms = round(t * 1000)
+    return f'{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d},{ms % 1000:03d}'
 
 
 def cues(segments, texts):
@@ -34,7 +35,7 @@ def cues(segments, texts):
             start = max(start, words[1]['start'] - 0.4)          # the sentence starts with the rest
         end = max(end, start + max(MIN_SECONDS, len(text) / CHARS_PER_SECOND))
         out.append([start, end, text])
-    for a, b in zip(out, out[1:]):                               # never over the next subtitle
+    for a, b in itertools.pairwise(out):                               # never over the next subtitle
         a[1] = min(a[1], b[0] - 0.05)
     return out
 
@@ -43,7 +44,7 @@ def srt(items):
     rows = []
     for n, (start, end, text) in enumerate(items, 1):
         body = '\n'.join(textwrap.wrap(text, LINE)[:3])
-        rows.append('%d\n%s --> %s\n%s\n' % (n, stamp(start), stamp(end), body))
+        rows.append(f'{n:d}\n{stamp(start)} --> {stamp(end)}\n{body}\n')
     return '\n'.join(rows)
 
 
@@ -52,11 +53,11 @@ def main(argv):
         segments = json.loads(Path(argv[2]).read_text(encoding='utf-8'))
         texts = json.loads(Path(argv[3]).read_text(encoding='utf-8'))
         if len(segments) != len(texts):
-            print('%d segments but %d translations' % (len(segments), len(texts)))
+            print(f'{len(segments):d} segments but {len(texts):d} translations')
             return 1
         items = cues(segments, texts)
         Path(argv[4]).write_text(srt(items), encoding='utf-8')
-        print('%d subtitles -> %s' % (len(items), argv[4]))
+        print(f'{len(items):d} subtitles -> {argv[4]}')
         return 0
     if len(argv) >= 5 and argv[1] == 'mux':
         lang = argv[argv.index('--language') + 1] if '--language' in argv else 'por'
@@ -64,7 +65,7 @@ def main(argv):
                '-map', '0:a?', '-map', '1:0', '-c:v', 'copy', '-c:a', 'copy', '-c:s', 'mov_text',
                '-metadata:s:s:0', 'language=' + lang, '-disposition:s:0', 'default', '-movflags', '+faststart',
                argv[4]]
-        return subprocess.run(cmd).returncode
+        return subprocess.run(cmd, check=False).returncode
     print(__doc__)
     return 2
 

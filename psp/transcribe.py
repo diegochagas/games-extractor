@@ -109,10 +109,10 @@ def main(argv):
         reply = ask_server(path, opts)
         rows = rows_of(reply)
         name = os.path.splitext(os.path.basename(path))[0]
-        dest = os.path.join(out, '%s.%s.json' % (name, opts['--suffix'] or opts['--language']))
+        dest = os.path.join(out, '{}.{}.json'.format(name, opts['--suffix'] or opts['--language']))
         with open(dest, 'w', encoding='utf-8') as f:
             json.dump(rows, f, ensure_ascii=False, indent=1)
-        print('%s: %d segments, %.0f s -> %s' % (name, len(rows), reply.get('duration', 0), dest))
+        print('{}: {:d} segments, {:.0f} s -> {}'.format(name, len(rows), reply.get('duration', 0), dest))
     return 0
 
 

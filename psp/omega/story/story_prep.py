@@ -18,7 +18,7 @@ from pathlib import Path
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-from omega import names  # noqa: E402
+from omega import names
 
 STORIES = [(50, 'kog'), (51, 'yun'), (52, 'ryo'), (53, 'som'), (54, 'ede'), (55, 'hat'), (56, 'sey')]
 # names as written on the stage selection pictures
@@ -50,12 +50,12 @@ class Cache:
         src = rel if os.path.isabs(rel) else os.path.join(self.dump, rel)
         if not os.path.exists(src):
             return None
-        key = hashlib.sha1(('%s|%d|%d|%d|%d' % (src, max_w, max_h, crop, os.path.getmtime(src))).encode()).hexdigest()
+        key = hashlib.sha1((f'{src}|{max_w:d}|{max_h:d}|{crop:d}|{int(os.path.getmtime(src)):d}').encode()).hexdigest()
         dest = os.path.join(self.folder, key[:20] + '.png')
         if not os.path.exists(dest):
             try:
                 im = Image.open(src).convert('RGBA')
-            except Exception:
+            except Exception:  # noqa: BLE001 - any picture that cannot be read is left out of the book
                 return None
             if crop:                                        # drop the empty border of renders
                 box = im.getbbox()
@@ -107,10 +107,10 @@ def ruby(text):
 def duration(path):
     try:
         out = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of',
-                              'default=nw=1:nk=1', path], capture_output=True, text=True).stdout
+                              'default=nw=1:nk=1', path], capture_output=True, text=True, check=False).stdout
         s = float(out.strip())
-        return '%d:%02d' % (s // 60, s % 60)
-    except Exception:
+        return f'{int(s // 60):d}:{int(s % 60):02d}'
+    except (OSError, ValueError):
         return ''
 
 
@@ -122,15 +122,15 @@ def movie_frames(dump, work, name, count=6):
     os.makedirs(folder, exist_ok=True)
     try:
         total = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of',
-                                      'default=nw=1:nk=1', src], capture_output=True, text=True).stdout.strip())
+                                      'default=nw=1:nk=1', src], capture_output=True, text=True, check=False).stdout.strip())
     except ValueError:
         return []
     out = []
     for i in range(count):
-        dest = os.path.join(folder, '%s_%02d.png' % (name, i))
+        dest = os.path.join(folder, f'{name}_{i:02d}.png')
         if not os.path.exists(dest):
             t = total * (i + 0.5) / count
-            subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-ss', '%.2f' % t, '-i', src,
+            subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-ss', f'{t:.2f}', '-i', src,
                             '-frames:v', '1', dest], check=False)
         if os.path.exists(dest):
             out.append(dest)
@@ -164,52 +164,52 @@ def main(argv):
 
     # ---- menus
     menu = 'scene/mainmenu/mainmenudata.pac/MAINMENU_JP.BTX'
-    book['menu'] = [{'jp': ruby(r['jp']), 'pt': tr('%s#%d' % (menu, r['id']), r['jp'])} for r in text.get(menu, [])
+    book['menu'] = [{'jp': ruby(r['jp']), 'pt': tr('{}#{:d}'.format(menu, r['id']), r['jp'])} for r in text.get(menu, [])
                     if r['jp'].strip()][:16]
 
     # ---- characters
     chars = []
     for code, jp, romaji, rank_jp, rank_pt in names.CHARACTERS:
         up = code.upper()
-        prof = 'scene/gallery/profiledata.pac/%s_PROFILE_JP.BTX' % up
+        prof = f'scene/gallery/profiledata.pac/{up}_PROFILE_JP.BTX'
         prof_jp = text.get(prof, [{'jp': ''}])[0]['jp']
-        combos = 'btx/combolist/%s_combolist_jp.btx' % code
+        combos = f'btx/combolist/{code}_combolist_jp.btx'
         element = re.search(r'([光闇火水風土地雷])属性', prof_jp)
         voice = re.search(r'[（(]Voz: ([^）)]+)[）)]', pt.get(prof + '#0', ''))
         pic = 'syu' if code == 'shu' else code
         bust = []
         bdir = os.path.join(dump, 'images', 'common', 'bustup')
         for n in sorted(os.listdir(bdir)):
-            m = re.match(r'adv_chara_%s_(\d+)\.pac$' % code, n)
+            m = re.match(rf'adv_chara_{code}_(\d+)\.pac$', n)
             if m:
                 f = first_png(dump, 'images/common/bustup/' + n)
                 if f:
-                    bust.append({'file': cache.get(f, 256, 256), 'label': 'Retrato %s' % m.group(1)})
-        rnd = 'renders/characters/%s/%s_' % (code, code)
+                    bust.append({'file': cache.get(f, 256, 256), 'label': f'Retrato {m.group(1)}'})
+        rnd = f'renders/characters/{code}/{code}_'
         c = {'code': code, 'name': romaji, 'jp': jp, 'rank': rank_pt, 'rank_jp': rank_jp,
              'v2': code.endswith('v2'), 'element': ELEMENTS.get(element.group(1), '') if element else '',
              'voice': voice.group(1) if voice else '',
              'profile': re.sub(r'\s*[（(]Voz: [^）)]+[）)]', '', tr(prof + '#0', prof_jp)).strip(),
              'profile_jp': ruby(prof_jp),
-             'combos': [{'jp': ruby(r['jp']), 'pt': tr('%s#%d' % (combos, r['id']), r['jp'])}
+             'combos': [{'jp': ruby(r['jp']), 'pt': tr('{}#{:d}'.format(combos, r['id']), r['jp'])}
                         for r in text.get(combos, []) if r['jp'].strip()],
-             'select': cache.get(first_png(dump, 'images/common/image/select_pic_%s.pac' % pic) or 'x', 200, 200),
-             'picture': cache.get('images/scene/gallery/profiledata.pac/CHARA_PIC_%s.png' % up, 300, 420),
-             'nameplate': cache.get(first_png(dump, 'images/common/menu/menu_name_%s_01.pac' % code) or 'x', 300, 80),
-             'arcade': cache.get(first_png(dump, 'images/common/image/still_arc_%s.pac' % code) or 'x', 480, 272),
+             'select': cache.get(first_png(dump, f'images/common/image/select_pic_{pic}.pac') or 'x', 200, 200),
+             'picture': cache.get(f'images/scene/gallery/profiledata.pac/CHARA_PIC_{up}.png', 300, 420),
+             'nameplate': cache.get(first_png(dump, f'images/common/menu/menu_name_{code}_01.pac') or 'x', 300, 80),
+             'arcade': cache.get(first_png(dump, f'images/common/image/still_arc_{code}.pac') or 'x', 480, 272),
              'bustups': [b for b in bust if b['file']],
              'renders': {}, 'model': {}}
         for key, label in (('00_normal', 'Armadura inteira'), ('00_half', 'Armadura danificada'),
                            ('00_broken', 'Armadura destruída'), ('01_normal', 'Cores do jogador 2'),
                            ('01_broken', 'Cores do jogador 2, Armadura destruída')):
-            views = {v: cache.get('%s%s/%s.png' % (rnd, key, v), 330, 420, crop=True) for v in ('front', 'side', 'back')}
+            views = {v: cache.get(f'{rnd}{key}/{v}.png', 330, 420, crop=True) for v in ('front', 'side', 'back')}
             if views['front']:
                 c['renders'][key] = {'label': label, 'views': views}
         c['poses'] = [p for p in (
             {'file': cache.get(rnd + 'pose_idle/three_quarter.png', 300, 400, crop=True), 'label': 'Pose de guarda'},
             {'file': cache.get(rnd + 'pose_idle/front.png', 300, 400, crop=True), 'label': 'Pose de guarda, de frente'},
             {'file': cache.get(rnd + 'pose_win/front.png', 300, 400, crop=True), 'label': 'Pose de vitória'}) if p['file']]
-        m = models.get('characters/%s/%s_00_normal' % (code, code))
+        m = models.get(f'characters/{code}/{code}_00_normal')
         if m:
             c['model'] = {'bones': m['bones'], 'triangles': m['triangles'], 'animations': m['animations'],
                           'attachments': len(m.get('attachments', []))}
@@ -220,33 +220,33 @@ def main(argv):
                         ('man', 'Homem misterioso'), ('hatv3', 'Haruto (terceiro traje)')):
         bdir = os.path.join(dump, 'images', 'common', 'bustup')
         for n in sorted(os.listdir(bdir)):
-            if re.match(r'adv_chara_%s_\d+\.pac$' % code, n):
+            if re.match(rf'adv_chara_{code}_\d+\.pac$', n):
                 f = cache.get(first_png(dump, 'images/common/bustup/' + n) or 'x', 256, 256)
                 if f:
-                    extra.append({'file': f, 'label': '%s (%s)' % (label, n[10:-4])})
+                    extra.append({'file': f, 'label': f'{label} ({n[10:-4]})'})
     book['extra_portraits'] = extra
 
     # ---- stages
     stages = []
     for ident, pic, label, label_jp in STAGES:
-        r = 'renders/stages/%s/map_model' % ident
+        r = f'renders/stages/{ident}/map_model'
         objects = []
         rdir = os.path.join(dump, 'renders', 'stages', ident)
         if os.path.isdir(rdir):
             for n in sorted(os.listdir(rdir)):
                 if n.startswith('str_type'):
-                    f = cache.get('renders/stages/%s/%s/three_quarter.png' % (ident, n), 200, 200, crop=True)
+                    f = cache.get(f'renders/stages/{ident}/{n}/three_quarter.png', 200, 200, crop=True)
                     if f:
-                        objects.append({'file': f, 'label': 'Objeto quebrável %s' % n[8:]})
-        m = models.get('stages/%s/map_model' % ident, {})
+                        objects.append({'file': f, 'label': f'Objeto quebrável {n[8:]}'})
+        m = models.get(f'stages/{ident}/map_model', {})
         stages.append({'id': ident, 'name': label, 'jp': label_jp,
-                       'select': cache.get(first_png(dump, 'images/common/image/select_stage_%s.pac' % pic) or 'x', 256, 200) if pic else None,
+                       'select': cache.get(first_png(dump, f'images/common/image/select_stage_{pic}.pac') or 'x', 256, 200) if pic else None,
                        'view': cache.get(r + '/three_quarter.png', 620, 400, crop=True),
                        'top': cache.get(r + '/top.png', 300, 300, crop=True),
                        'sky': cache.get(r + '_sky/front.png', 300, 300, crop=True),
                        'objects': objects, 'triangles': m.get('triangles', 0)})
     book['stages'] = stages
-    book['backgrounds3d'] = [{'file': cache.get('renders/backgrounds/%s/three_quarter.png' % n, 300, 300, crop=True),
+    book['backgrounds3d'] = [{'file': cache.get(f'renders/backgrounds/{n}/three_quarter.png', 300, 300, crop=True),
                               'label': n} for n in ('bigbang_bg_galaxy', 'bigbang_bg_mars', 'bigbang_bg_sea')]
 
     # ---- stories
@@ -261,23 +261,23 @@ def main(argv):
         who = names.BY_CODE[code]
         info = sums.get('stories', {}).get(str(chapter), {})
         st = {'chapter': chapter, 'code': code, 'name': who[2], 'jp': who[1], 'summary': info.get('summary', ''),
-              'picture': cache.get('images/scene/gallery/profiledata.pac/CHARA_PIC_%s.png' % code.upper(), 260, 360),
+              'picture': cache.get(f'images/scene/gallery/profiledata.pac/CHARA_PIC_{code.upper()}.png', 260, 360),
               'stages': []}
         for n in range(1, 9):
             scenes = []
             for phase, num in (('Antes da batalha', n), ('Depois da batalha', n + 10)):
-                s = by_script.get('%d_%02d' % (chapter, num))
+                s = by_script.get(f'{chapter:d}_{num:02d}')
                 if not s or not (s['lines'] or s['unreferenced']):
                     continue
                 key = s['script']
                 lines = []
                 for l in s['lines']:
-                    who_pt = l['speaker'] + (' (%s)' % l['identity'] if l.get('identity') else '')
-                    lines.append({'speaker': who_pt, 'pt': tr('%s:%d' % (key, l['id']), l['jp']), 'jp': ruby(l['jp']),
+                    who_pt = l['speaker'] + (' ({})'.format(l['identity']) if l.get('identity') else '')
+                    lines.append({'speaker': who_pt, 'pt': tr('{}:{:d}'.format(key, l['id']), l['jp']), 'jp': ruby(l['jp']),
                                   'voice': os.path.splitext(l['voice'])[0] + '.ogg' if l.get('voice') else '',
                                   'id': l['id']})
                     stats['voiced'] += bool(l.get('voice'))
-                cut = [{'speaker': u.get('speaker', ''), 'pt': tr('%s:%d' % (key, u['id']), u['jp']),
+                cut = [{'speaker': u.get('speaker', ''), 'pt': tr('{}:{:d}'.format(key, u['id']), u['jp']),
                         'jp': ruby(u['jp']), 'id': u['id']} for u in s['unreferenced']]
                 stats['lines'] += len(lines)
                 stats['scenes'] += 1
@@ -302,14 +302,14 @@ def main(argv):
 
     # ---- event pictures and movies
     titles = 'scene/gallery/eventcgdata.pac/COLLECTION_JP.BTX'
-    book['cg_titles'] = [{'number': r['id'] - 99, 'jp': r['jp'], 'pt': tr('%s#%d' % (titles, r['id']), r['jp'])}
+    book['cg_titles'] = [{'number': r['id'] - 99, 'jp': r['jp'], 'pt': tr('{}#{:d}'.format(titles, r['id']), r['jp'])}
                          for r in text.get(titles, []) if 100 <= r['id'] <= 147]
     used = {}
     for st in stories:
         for stage in st['stages']:
             for sc in stage['scenes']:
                 for f in sc['stills']:
-                    used.setdefault(f, '%s, fase %d' % (st['name'], stage['number']))
+                    used.setdefault(f, '{}, fase {:d}'.format(st['name'], stage['number']))
     stills = []
     idir = os.path.join(dump, 'images', 'common', 'image')
     for n in sorted(os.listdir(idir)):
@@ -326,8 +326,8 @@ def main(argv):
         f = cache.get(first_png(dump, 'images/common/background/' + n) or 'x', 300, 190)
         if f:
             book['backgrounds'].append({'file': f, 'label': n[:-4]})
-    book['items'] = [{'file': cache.get(first_png(dump, 'images/common/item/adv_item_%03d.pac' % i) or 'x', 120, 120),
-                      'label': 'Aqua Drop %d' % (i + 1)} for i in range(7)]
+    book['items'] = [{'file': cache.get(first_png(dump, f'images/common/item/adv_item_{i:03d}.pac') or 'x', 120, 120),
+                      'label': f'Aqua Drop {i + 1:d}'} for i in range(7)]
 
     # ---- music
     music = []
@@ -351,18 +351,18 @@ def main(argv):
     # ---- every other text of the game
     shown = set()
     for c in chars:
-        shown.add('scene/gallery/profiledata.pac/%s_PROFILE_JP.BTX' % c['code'].upper())
-        shown.add('scene/gallery/profiledata.pac/%s_COMBOLIST_JP.BTX' % c['code'].upper())
-        shown.add('btx/combolist/%s_combolist_jp.btx' % c['code'])
+        shown.add('scene/gallery/profiledata.pac/{}_PROFILE_JP.BTX'.format(c['code'].upper()))
+        shown.add('scene/gallery/profiledata.pac/{}_COMBOLIST_JP.BTX'.format(c['code'].upper()))
+        shown.add('btx/combolist/{}_combolist_jp.btx'.format(c['code']))
     covered = {s['script'].lower() for s in story['scripts'] if s['lines'] or s['unreferenced']}
     system, leftovers = [], []
     for rel in sorted(text):
         if rel in shown:
             continue
-        m = re.match(r'event/script/([^/]+)\.pac/(.+)_JP\.BTX$', rel, re.I)
+        m = re.match(r'event/script/([^/]+)\.pac/(.+)_JP\.BTX$', rel, re.IGNORECASE)
         if m and m.group(1).lower() == m.group(2).lower() and m.group(1).lower() in covered:
             continue
-        rows = [{'id': r['id'], 'jp': ruby(r['jp']), 'pt': tr('%s#%d' % (rel, r['id']), r['jp'])}
+        rows = [{'id': r['id'], 'jp': ruby(r['jp']), 'pt': tr('{}#{:d}'.format(rel, r['id']), r['jp'])}
                 for r in text[rel] if r['jp'].strip()]
         if m:
             leftovers.append({'file': rel, 'rows': rows})
@@ -373,7 +373,7 @@ def main(argv):
     for s in story['scripts']:
         if s['kind'] != 'placeholder' or not (s['lines'] or s['unreferenced']):
             continue
-        rows = [{'id': l['id'], 'jp': ruby(l['jp']), 'pt': tr('%s:%d' % (s['script'], l['id']), l['jp'])}
+        rows = [{'id': l['id'], 'jp': ruby(l['jp']), 'pt': tr('{}:{:d}'.format(s['script'], l['id']), l['jp'])}
                 for l in s['lines'] + s['unreferenced']]
         place.append({'file': s['script'], 'title': tr(s['script'] + ':title', s['title_jp']), 'rows': rows})
     book['placeholders'] = place

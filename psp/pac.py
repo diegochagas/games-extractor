@@ -11,6 +11,7 @@ usage: pac.py list FILE.pac
 
 `build(data, {path: bytes})` makes a copy of a container with some of its files replaced.
 """
+import itertools
 import os
 import struct
 import sys
@@ -60,7 +61,7 @@ def build(data, replace):
         shown = name
         if n:
             stem, ext = os.path.splitext(name)
-            shown = '%s~%d%s' % (stem, n, ext)
+            shown = f'{stem}~{n:d}{ext}'
         if shown in replace:
             blob = replace[shown]
         else:
@@ -69,7 +70,7 @@ def build(data, replace):
                 blob = build(blob, inner)
         blobs.append(blob)
     # the space between two files (alignment) is kept as it was in the original
-    gaps = [b[1] - (a[1] + a[2]) for a, b in zip(items, items[1:])] + [len(data) - (items[-1][1] + items[-1][2])]
+    gaps = [b[1] - (a[1] + a[2]) for a, b in itertools.pairwise(items)] + [len(data) - (items[-1][1] + items[-1][2])]
     align = 16 if all((off % 16) == 0 for _n, off, _s in items) else 4 if all((off % 4) == 0 for _n, off, _s in items) else 1
     out = bytearray(data[:8 + count * 40])
     for i, blob in enumerate(blobs):
@@ -92,7 +93,7 @@ def walk(data, prefix=''):
         seen[name.lower()] = n + 1
         if n:                                   # same name twice in one PAC
             stem, ext = os.path.splitext(name)
-            name = '%s~%d%s' % (stem, n, ext)
+            name = f'{stem}~{n:d}{ext}'
         path = prefix + name
         if is_pac(blob):
             yield from walk(blob, path + '/')
@@ -106,7 +107,7 @@ def main(argv):
         return 2
     if argv[1] == 'list':
         for path, blob in walk(Path(argv[2]).read_bytes()):
-            print('%10d  %s' % (len(blob), path))
+            print(f'{len(blob):10d}  {path}')
         return 0
     src, out = argv[2], argv[3]
     files = []
@@ -130,7 +131,7 @@ def main(argv):
             os.makedirs(os.path.dirname(dest), exist_ok=True)
             Path(dest).write_bytes(data)
             count += 1
-    print('%d files -> %s' % (count, out))
+    print(f'{count:d} files -> {out}')
     return 0
 
 

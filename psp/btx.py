@@ -35,7 +35,7 @@ def write(data, texts):
     """Copy of the BTX `data` with new strings. texts: {id: text}; the other strings, the ids and
     their order stay as they are."""
     hsize = struct.unpack_from('<I', data, 8)[0]
-    groups, count = struct.unpack_from('<II', data, hsize)
+    _groups, count = struct.unpack_from('<II', data, hsize)
     old = read(data)
     head = bytearray(data[:hsize + 8 + count * 8])
     body = bytearray()
@@ -50,7 +50,7 @@ def write(data, texts):
 def main(argv):
     if len(argv) == 2:
         for sid, text in read(Path(argv[1]).read_bytes()):
-            print('%4d  %s' % (sid, text.replace('\n', '\\n')))
+            print('{:4d}  {}'.format(sid, text.replace('\n', '\\n')))
         return 0
     if len(argv) != 4 or argv[1] != 'dump':
         print(__doc__)
@@ -70,13 +70,11 @@ def main(argv):
         json.dump(everything, f, ensure_ascii=False, indent=1)
     with open(os.path.join(out, 'all_text.txt'), 'w', encoding='utf-8') as f:
         for rel in sorted(everything):
-            f.write('### %s\n' % rel)
-            for r in everything[rel]:
-                f.write('%4d\t%s\n' % (r['id'], r['jp'].replace('\n', '\\n')))
+            f.write(f'### {rel}\n')
+            f.writelines('{:4d}\t{}\n'.format(r['id'], r['jp'].replace('\n', '\\n')) for r in everything[rel])
             f.write('\n')
     n = sum(len(v) for v in everything.values())
-    print('%d files, %d strings, %d characters -> %s' % (len(everything), n,
-          sum(len(r['jp']) for v in everything.values() for r in v), out))
+    print('{:d} files, {:d} strings, {:d} characters -> {}'.format(len(everything), n, sum(len(r['jp']) for v in everything.values() for r in v), out))
     return 0
 
 

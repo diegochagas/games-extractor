@@ -16,8 +16,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
-import msg  # noqa: E402
-from sanctuary import scenes as sc  # noqa: E402
+import msg
+from sanctuary import scenes as sc
 
 TEXT_LANGS = ['uk', 'jp', 'fr', 'it', 'sp']
 
@@ -89,20 +89,18 @@ def main(argv):
             texts.setdefault((m.group(1), m.group(2)), {})[m.group(3)] = strings
     scenes = []
     for name in sorted(os.listdir(src)):
-        if not re.match(r'(?i)story_\w+_%s\.gsb$' % lang, name):
+        if not re.match(rf'(?i)story_\w+_{lang}\.gsb$', name):
             continue
         with open(os.path.join(src, name), 'rb') as f:
             data = f.read()
         try:
             scenes.append(parse(name, data, texts))
         except ValueError as e:
-            print('!! %s: %s' % (name, e))
+            print(f'!! {name}: {e}')
     with open(os.path.join(out, 'scenes.json'), 'w', encoding='utf-8') as f:
         json.dump(scenes, f, ensure_ascii=False, indent=1)
     n = sum(len(s['lines']) for s in scenes)
-    print('%d scripts, %d lines (%d with text, %d with a voice) -> %s' % (
-        len(scenes), n, sum(1 for s in scenes for ln in s['lines'] if ln['line'] is not None),
-        sum(1 for s in scenes for ln in s['lines'] if ln['voice']), out))
+    print('{:d} scripts, {:d} lines ({:d} with text, {:d} with a voice) -> {}'.format(len(scenes), n, sum(1 for s in scenes for ln in s['lines'] if ln['line'] is not None), sum(1 for s in scenes for ln in s['lines'] if ln['voice']), out))
     return 0
 
 

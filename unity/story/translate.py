@@ -10,7 +10,7 @@ not by table id, so a new CDN config only translates the lines that are really n
 repeated in several levels is translated once. `glossary.json` (names, techniques) is given to
 the model and applied again at the end on any name that was left in Chinese.
 Environment: AI_SERVER_URL (required, no default: base URL of the AI server's OpenAI-compatible API,
-e.g. http://HOST:PORT), LLM_MODEL (default qwen4-35b-a3b; GET $AI_SERVER_URL/v1/models lists the ids).
+e.g. http://HOST:PORT), LLM_MODEL (default muse-glimmer-1.5-30b-low; GET $AI_SERVER_URL/v1/models lists the ids).
 """
 import hashlib
 import json
@@ -27,7 +27,7 @@ import story_dump  # noqa: E402
 
 CJK = re.compile(r'[一-鿿]')
 AI_SERVER_ENV = 'AI_SERVER_URL'
-MODEL = os.environ.get('LLM_MODEL', 'qwen4-35b-a3b')
+MODEL = os.environ.get('LLM_MODEL', 'muse-glimmer-1.5-30b-low')
 TAGS = re.compile(r'\[[0-9A-Fa-f]{6,8}\]|\[-\]|\[/?[bi]\]')
 
 RULES = (

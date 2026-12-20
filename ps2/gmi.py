@@ -25,7 +25,6 @@ reflected by their normals (sphere mapping). glTF has no such mapping, so the ma
 vertex colours as seen from the front (COLOR_0 multiplies the base texture).
 """
 import json
-import math
 import os
 import struct
 import sys
@@ -90,8 +89,9 @@ def transform(v, m):
 
 def texture_png(path):
     """The game's textures carry PS2 half alpha (0x40-0x80): only real cut-outs stay transparent."""
-    from PIL import Image
     import io
+
+    from PIL import Image
     im = Image.open(path).convert('RGBA')
     im.putalpha(im.getchannel('A').point(lambda a: 0 if a < 24 else 255))
     buf = io.BytesIO()
@@ -115,7 +115,7 @@ def to_glb(model, textures=(), raw=False, only=None, frame0=False, env=None):
         if png and os.path.exists(png):
             images.append({'bufferView': add(texture_png(png)), 'mimeType': 'image/png'})
             texs.append({'source': len(images) - 1, 'sampler': 0})
-            mats.append({'name': 'tex%d' % ti, 'pbrMetallicRoughness': {'baseColorTexture': {'index': len(texs) - 1}, 'metallicFactor': 0, 'roughnessFactor': 1},
+            mats.append({'name': f'tex{ti:d}', 'pbrMetallicRoughness': {'baseColorTexture': {'index': len(texs) - 1}, 'metallicFactor': 0, 'roughnessFactor': 1},
                          'alphaMode': 'MASK', 'alphaCutoff': 0.5, 'doubleSided': True, 'extensions': {'KHR_materials_unlit': {}}})
     if not mats:
         mats.append({'name': 'plain', 'pbrMetallicRoughness': {'metallicFactor': 0, 'roughnessFactor': 1}, 'doubleSided': True})
@@ -187,11 +187,11 @@ def main(argv):
     if len(argv) >= 3 and argv[1] == 'info':
         with open(argv[2], 'rb') as f:
             model = parse(f.read())
-        print('%d bones, %d parts' % (len(model['bones']), len(model['parts'])))
+        print('{:d} bones, {:d} parts'.format(len(model['bones']), len(model['parts'])))
         for b in model['bones']:
-            print('  bone %-14s parent %d' % (b['name'], b['parent']))
+            print('  bone {!s:<14} parent {:d}'.format(b['name'], b['parent']))
         for p in model['parts']:
-            print('  part %2d: %5d vertices, %5d triangles, flags %d, palette %s' % (p['index'], p['vertices'], len(p['faces']), p['flags'], p['palette']))
+            print('  part {:2d}: {:5d} vertices, {:5d} triangles, flags {:d}, palette {}'.format(p['index'], p['vertices'], len(p['faces']), p['flags'], p['palette']))
         return 0
     if len(argv) >= 4 and argv[1] == 'glb':
         textures = []
@@ -203,7 +203,7 @@ def main(argv):
         env = argv[argv.index('--env') + 1] if '--env' in argv else None
         with open(argv[3], 'wb') as f:
             f.write(to_glb(model, textures, '--raw' in argv, only, '--frame0' in argv, env))
-        print('%s: %d parts -> %s' % (argv[2], len(model['parts']), argv[3]))
+        print('{}: {:d} parts -> {}'.format(argv[2], len(model['parts']), argv[3]))
         return 0
     print(__doc__)
     return 2

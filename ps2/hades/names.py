@@ -85,7 +85,7 @@ def speaker(voice_file):
         return code, BY_NUMBER[code][1]
     if code.startswith('v'):
         return code, 'Vários'
-    return code, EXTRA.get(code) or ('Personagem %s' % code)
+    return code, EXTRA.get(code) or (f'Personagem {code}')
 
 
 def slug(text):

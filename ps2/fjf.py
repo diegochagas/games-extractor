@@ -25,7 +25,7 @@ def is_fjf(data):
 def entries(data):
     """[(id, offset, size)] of a container."""
     count, flags = struct.unpack_from('<HH', data, 4)
-    offsets = list(struct.unpack_from('<%dI' % count, data, 8))
+    offsets = list(struct.unpack_from(f'<{count:d}I', data, 8))
     pos = 8 + 4 * count
     end = len(data)
     if count and pos + 4 <= offsets[0]:
@@ -33,7 +33,7 @@ def entries(data):
         if offsets[-1] < nxt <= len(data):
             end = nxt
             pos += 4
-    ids = list(struct.unpack_from('<%dH' % count, data, pos)) if pos + 2 * count <= (offsets[0] if count else len(data)) else list(range(count))
+    ids = list(struct.unpack_from(f'<{count:d}H', data, pos)) if pos + 2 * count <= (offsets[0] if count else len(data)) else list(range(count))
     out = []
     for i, off in enumerate(offsets):
         nxt = offsets[i + 1] if i + 1 < count else end
@@ -63,7 +63,7 @@ def extract_data(data, out, name):
         _flags, ents = entries(data)
         n = 0
         for i, (eid, off, size) in enumerate(ents):
-            n += extract_data(data[off:off + size], folder, '%02d_%d' % (i, eid))
+            n += extract_data(data[off:off + size], folder, f'{i:02d}_{eid:d}')
         return n
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, name), 'wb') as f:
@@ -89,12 +89,12 @@ def main(argv):
             print('not a FJF container')
             return 1
         flags, ents = entries(data)
-        print('flags 0x%04x, %d entries' % (flags, len(ents)))
+        print(f'flags 0x{flags:04x}, {len(ents):d} entries')
         for i, (eid, off, size) in enumerate(ents):
             head = data[off:off + 4]
             if cmps.is_cmps(head):
                 head = cmps.lzss(data[off + 16:off + 64])[:4]
-            print('%3d id %3d  0x%08x %9d  %s' % (i, eid, off, size, head))
+            print(f'{i:3d} id {eid:3d}  0x{off:08x} {size:9d}  {head}')
         return 0
     if len(argv) == 4 and argv[1] == 'extract':
         src, out = argv[2], argv[3]
@@ -106,7 +106,7 @@ def main(argv):
                     n += extract_file(p, out)
         else:
             n += extract_file(src, out)
-        print('%d files -> %s' % (n, out))
+        print(f'{n:d} files -> {out}')
         return 0
     print(__doc__)
     return 2

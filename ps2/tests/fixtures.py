@@ -40,10 +40,10 @@ def fjf(entries, flags=0x4000, with_end=True):
         padded = blob + b'\0' * ((-len(blob)) % 16)
         data += padded
         off += len(padded)
-    head = b'FJF\0' + struct.pack('<HH', count, flags) + struct.pack('<%dI' % count, *offsets)
+    head = b'FJF\0' + struct.pack('<HH', count, flags) + struct.pack(f'<{count:d}I', *offsets)
     if with_end:
         head += struct.pack('<I', off)
-    head += struct.pack('<%dH' % count, *[e[0] for e in entries])
+    head += struct.pack(f'<{count:d}H', *[e[0] for e in entries])
     return head.ljust(start, b'\0') + data
 
 
@@ -86,7 +86,7 @@ def msg_block(strings):
     for s in strings:
         offsets.append((pos + len(body)) // 2)
         body += s.replace('\n', '\0').encode('utf-16le') + b'\xff\x00'
-    return struct.pack('<H', count) + struct.pack('<%dH' % count, *offsets) + body
+    return struct.pack('<H', count) + struct.pack(f'<{count:d}H', *offsets) + body
 
 
 def msg_file(languages):
@@ -103,7 +103,7 @@ def script(commands):
             if isinstance(v, str):
                 out += b'\xc3' + v.encode('latin-1') + b'\0'
             elif isinstance(v, float):
-                out += b'\xc2' + struct.pack('>ii', int(round(v * 1000)), 1000)
+                out += b'\xc2' + struct.pack('>ii', round(v * 1000), 1000)
             elif v < 0:
                 out += b'\xc4' + struct.pack('>i', v)
             else:

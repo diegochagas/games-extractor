@@ -13,8 +13,8 @@ usage: gim.py FILE.gim [OUT.png]
 import os
 import struct
 import sys
-from pathlib import Path
 from multiprocessing import Pool
+from pathlib import Path
 
 import numpy as np
 from PIL import Image
@@ -57,7 +57,7 @@ def colours(raw, fmt):
     elif fmt == RGBA4444:
         out = [((v >> s) & 15) * 17 for s in (0, 4, 8, 12)]
     else:
-        raise ValueError('colour format %d' % fmt)
+        raise ValueError(f'colour format {fmt:d}')
     return np.stack(out, axis=1).astype(np.uint8)
 
 
@@ -102,9 +102,9 @@ def dxt(buf, fmt, width, height):
 
 def block(data, off):
     """Parse an image/palette block: list of frames as raw arrays plus its description."""
-    (hsize, _r, fmt, order, width, height, bpp, palign, halign, _dim, _r2, _r3, _idx, pix, _end, _mask,
+    (_hsize, _r, fmt, order, width, height, bpp, palign, halign, _dim, _r2, _r3, _idx, pix, _end, _mask,
      _ltype, levels, _ftype, frames) = struct.unpack_from('<HHHHHHHHHHHHIIIIHHHH', data, off)
-    offsets = struct.unpack_from('<%dI' % max(1, frames * levels), data, off + 0x30)
+    offsets = struct.unpack_from(f'<{max(1, frames * levels):d}I', data, off + 0x30)
     out = []
     for fo in offsets[:max(1, frames)]:
         start = off + (fo if fo else pix)
@@ -223,7 +223,7 @@ def encode(image, like):
     ph = struct.unpack_from('<HHHHHHHHH', like, pal[0])
     fmt, order, bpp, palign, halign = ih[2], ih[3], ih[6], ih[7], ih[8]
     if fmt not in (INDEX4, INDEX8) or ph[2] != RGBA8888:
-        raise ValueError('pixel format %d with palette format %d is not written' % (fmt, ph[2]))
+        raise ValueError(f'pixel format {fmt:d} with palette format {ph[2]:d} is not written')
     colours = ph[4]
     width, height = image.size
     idx, table = quantise(image, min(colours, 16 if fmt == INDEX4 else 256))
@@ -246,7 +246,6 @@ def encode(image, like):
     picture = _chunk(4, _block(fmt, order, width, height, bpp, palign, halign, 1, pixels)) + \
         _chunk(5, _block(RGBA8888, 0, colours, 1, 32, ph[7], ph[8], 2, colours_bytes.tobytes()))
     tail = b''
-    end = [off for typ, off, _s in parts if typ == 5][0]
     last = max(parts, key=lambda c: c[1])
     if last[0] not in (4, 5):                                  # file information chunk, kept as it is
         tail = like[last[1] - 16:]
@@ -258,15 +257,15 @@ def save(src, dest):
     imgs = decode(Path(src).read_bytes())
     os.makedirs(os.path.dirname(dest) or '.', exist_ok=True)
     for i, im in enumerate(imgs):
-        im.save(dest if i == 0 else '%s~%d.png' % (dest[:-4], i))
+        im.save(dest if i == 0 else f'{dest[:-4]}~{i:d}.png')
     return len(imgs)
 
 
 def _job(job):
     try:
         return job[0], save(*job), None
-    except Exception as e:                                  # keep going, report at the end
-        return job[0], 0, '%s: %s' % (type(e).__name__, e)
+    except Exception as e:  # noqa: BLE001 - keep going, report at the end
+        return job[0], 0, f'{type(e).__name__}: {e}'
 
 
 def main(argv):
@@ -287,7 +286,7 @@ def main(argv):
                     failed.append((path, err))
         for path, err in failed:
             print('FAILED', path, err)
-        print('%d GIM files, %d images written, %d failed -> %s' % (len(jobs), done, len(failed), out))
+        print(f'{len(jobs):d} GIM files, {done:d} images written, {len(failed):d} failed -> {out}')
         return 1 if failed else 0
     if len(argv) < 2:
         print(__doc__)

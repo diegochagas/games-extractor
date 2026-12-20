@@ -214,10 +214,10 @@ def render_job(job, out_dir, opts):
         w, h = max(w, 1e-3), max(h, 1e-3)
         big = opts["size"]
         if w >= h:
-            scene.render.resolution_x, scene.render.resolution_y = big, max(16, int(round(big * h / w)))
+            scene.render.resolution_x, scene.render.resolution_y = big, max(16, round(big * h / w))
             cam_data.ortho_scale = w
         else:
-            scene.render.resolution_x, scene.render.resolution_y = max(16, int(round(big * w / h))), big
+            scene.render.resolution_x, scene.render.resolution_y = max(16, round(big * w / h)), big
             cam_data.ortho_scale = h
         scene.render.filepath = os.path.join(out_dir, view + ".png")
         bpy.ops.render.render(write_still=True)
@@ -243,11 +243,11 @@ def main():
         try:
             render_job(job, dest, opts)
             done += 1
-            print("RENDERED %s in %.1fs" % (job["id"], time.time() - t))
-        except Exception as exc:                                  # keep the batch going
+            print("RENDERED {} in {:.1f}s".format(job["id"], time.time() - t))
+        except Exception as exc:  # noqa: BLE001 - keep the batch going
             failed += 1
-            print("FAILED %s: %s" % (job["id"], exc))
-    print("done: %d rendered, %d failed" % (done, failed))
+            print("FAILED {}: {}".format(job["id"], exc))
+    print(f"done: {done:d} rendered, {failed:d} failed")
 
 
 main()

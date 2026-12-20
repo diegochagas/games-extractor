@@ -13,6 +13,7 @@ import os
 import struct
 import sys
 from pathlib import Path
+from typing import ClassVar
 
 import numpy as np
 
@@ -37,7 +38,7 @@ NAMES = {2: 'File', 3: 'Model', 4: 'Bone', 5: 'Part', 6: 'Mesh', 7: 'Arrays', 8:
 
 
 class Chunk:
-    __slots__ = ('type', 'name', 'args', 'data', 'children', 'offset')
+    __slots__ = ('args', 'children', 'data', 'name', 'offset', 'type')
 
     def __init__(self, typ, name, args, data, children, offset):
         self.type, self.name, self.args, self.data, self.children, self.offset = typ, name, args, data, children, offset
@@ -52,10 +53,10 @@ class Chunk:
         return None
 
     def ints(self):
-        return struct.unpack('<%di' % (len(self.args) // 4), self.args[:len(self.args) // 4 * 4])
+        return struct.unpack(f'<{len(self.args) // 4:d}i', self.args[:len(self.args) // 4 * 4])
 
     def floats(self):
-        return struct.unpack('<%df' % (len(self.args) // 4), self.args[:len(self.args) // 4 * 4])
+        return struct.unpack(f'<{len(self.args) // 4:d}f', self.args[:len(self.args) // 4 * 4])
 
 
 def parse_chunks(d, p, end):
@@ -143,8 +144,7 @@ class Arrays:
         raw = chunk.data
         self.morphs = max(1, morphs)
         if len(raw) < self.stride * count:
-            raise ValueError('%s: %d vertices of %d bytes do not fit in %d bytes'
-                             % (chunk.name, count, self.stride, len(raw)))
+            raise ValueError(f'{chunk.name}: {count:d} vertices of {self.stride:d} bytes do not fit in {len(raw):d} bytes')
         self.pos = self.nrm = self.uv = self.col = self.weights = None
         if lay['p']:
             v, esize = read_field(raw, self.stride, count, lay['p'], True)
@@ -381,7 +381,7 @@ class Motion:
     """One animation: `tracks` = list of (bone index, 'translate'|'rotate'|'scale', interpolation,
     frames, values); frame numbers are in `rate` frames per second."""
 
-    TARGETS = {0x48: 'translate', 0x4B: 'rotate', 0x4C: 'scale', 0x4D: 'scale'}
+    TARGETS: ClassVar[dict] = {0x48: 'translate', 0x4B: 'rotate', 0x4C: 'scale', 0x4D: 'scale'}
 
     def __init__(self, chunk):
         self.name = chunk.name
@@ -439,25 +439,25 @@ def models(path_or_bytes):
 # ---------------------------------------------------------------- command line
 
 def show(chunk, depth=0):
-    label = NAMES.get(chunk.type, '%04x' % chunk.type)
+    label = NAMES.get(chunk.type, f'{chunk.type:04x}')
     if chunk.type & 0x8000:
         n = len(chunk.args) // 4
         if chunk.type == 0x8012:
             body = chunk.args.split(b'\0')[0].decode('shift_jis', 'replace')
         elif n <= 8:
-            body = ' '.join('%d' % i if abs(i) < 0x100000 or (i >> 16) in range(2, 14) and False else
-                            ('%.4g' % f if 1e-6 < abs(f) < 1e7 else '0x%x' % (i & 0xFFFFFFFF))
+            body = ' '.join(f'{i:d}' if abs(i) < 0x100000 or (i >> 16) in range(2, 14) and False else
+                            (f'{f:.4g}' if 1e-6 < abs(f) < 1e7 else f'0x{i & 0xFFFFFFFF:x}')
                             for i, f in zip(chunk.ints(), chunk.floats()))
         else:
-            body = '%d bytes' % len(chunk.args)
-        print('%s%s  %s' % ('  ' * depth, label, body))
+            body = f'{len(chunk.args):d} bytes'
+        print('{}{}  {}'.format('  ' * depth, label, body))
     else:
         extra = ''
         if chunk.args:
-            extra += ' args=%s' % chunk.args[:16].hex()
+            extra += f' args={chunk.args[:16].hex()}'
         if chunk.data:
-            extra += ' data=%d bytes' % len(chunk.data)
-        print('%s%s "%s"%s' % ('  ' * depth, label, chunk.name, extra))
+            extra += f' data={len(chunk.data):d} bytes'
+        print('{}{} "{}"{}'.format('  ' * depth, label, chunk.name, extra))
         for c in chunk.children:
             show(c, depth + 1)
 
@@ -468,9 +468,9 @@ def stats(root_dir):
     kinds = collections.Counter()
 
     def walk(c):
-        types[NAMES.get(c.type, '%04x' % c.type)] += 1
+        types[NAMES.get(c.type, f'{c.type:04x}')] += 1
         if c.type == ARRAYS:
-            formats['%08x' % struct.unpack_from('<I', c.args, 0)[0]] += 1
+            formats['{:08x}'.format(struct.unpack_from('<I', c.args, 0)[0])] += 1
         if c.type == 0x8066:
             modes[struct.unpack_from('<I', c.args, 4)[0]] += 1
         for k in c.children:

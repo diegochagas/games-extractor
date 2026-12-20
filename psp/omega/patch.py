@@ -19,17 +19,16 @@ import json
 import os
 import re
 import shutil
-import struct
 import sys
 import tempfile
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import btx  # noqa: E402
-import cpk  # noqa: E402
-import fnt  # noqa: E402
-import iso  # noqa: E402
-import pac  # noqa: E402
+import btx
+import cpk
+import fnt
+import iso
+import pac
 
 TAG = re.compile(r'<c#[0-9a-fA-F]+>|<c>')
 RUBY = re.compile(r'<([^<>:]+):[^<>]*>')
@@ -89,10 +88,10 @@ class Layout:
 
 
 def translation_key(rel, sid, covered):
-    m = re.match(r'event/script/([^/]+)\.pac/(.+)_JP\.BTX$', rel, re.I)
+    m = re.match(r'event/script/([^/]+)\.pac/(.+)_JP\.BTX$', rel, re.IGNORECASE)
     if m and m.group(1).lower() == m.group(2).lower() and m.group(1) in covered:
-        return '%s:%d' % (m.group(1), sid)
-    return '%s#%d' % (rel, sid)
+        return f'{m.group(1)}:{sid:d}'
+    return f'{rel}#{sid:d}'
 
 
 def group_of(rel):
@@ -165,7 +164,7 @@ def main(argv):
             break
         glyphs[g['code']] = g
     if len(glyphs) > len(old_font):
-        print('the new text needs %d glyphs, the font holds %d' % (len(glyphs), len(old_font)))
+        print(f'the new text needs {len(glyphs):d} glyphs, the font holds {len(old_font):d}')
         return 1
     new_font = fnt.build(list(glyphs.values()))
     lay_new = Layout({c: fnt.advance(g) for c, g in glyphs.items()}, 8.0)
@@ -244,7 +243,7 @@ def main(argv):
                     fixed = {}
                     for k, v in parts.items():
                         if k.lower() not in names:
-                            raise ValueError('%s is not inside %s' % (k, name))
+                            raise ValueError(f'{k} is not inside {name}')
                         fixed[names[k.lower()]] = v
                     new_files[name] = pac.build(base, fixed)
             done = cpk.patch(copy, new_files)
@@ -252,7 +251,7 @@ def main(argv):
             check = cpk.Cpk(copy)
             for e in check.files:
                 if e['name'] in new_files and check.read(e) != new_files[e['name']]:
-                    raise ValueError('%s: %s does not read back' % (archive, e['name']))
+                    raise ValueError('{}: {} does not read back'.format(archive, e['name']))
             replaced[inner] = copy
             report[archive] = {'files': len(done), 'at_the_end': sum(1 for d in done if d[1] == 'end'),
                                'size': os.path.getsize(copy), 'original_size': os.path.getsize(src)}
@@ -267,13 +266,11 @@ def main(argv):
         shutil.rmtree(work, ignore_errors=True)
     if opts['--report']:
         Path(opts['--report']).write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding='utf-8')
-    print('%d strings written, %d do not fit their window, %d characters without a glyph'
-          % (report['strings'], len(report['overflow']), len(missing)))
+    print('{:d} strings written, {:d} do not fit their window, {:d} characters without a glyph'.format(report['strings'], len(report['overflow']), len(missing)))
     for k in ('install.cpk', 'archive.cpk'):
-        print('  %s: %d files replaced (%d moved to the end), %d -> %d bytes'
-              % (k, report[k]['files'], report[k]['at_the_end'], report[k]['original_size'], report[k]['size']))
+        print('  {}: {:d} files replaced ({:d} moved to the end), {:d} -> {:d} bytes'.format(k, report[k]['files'], report[k]['at_the_end'], report[k]['original_size'], report[k]['size']))
     for name, place, size in report['image']:
-        print('  image: %s %s (%d bytes)' % (name, 'in place' if place == 'place' else 'moved to the end', size))
+        print('  image: {} {} ({:d} bytes)'.format(name, 'in place' if place == 'place' else 'moved to the end', size))
     return 0
 
 

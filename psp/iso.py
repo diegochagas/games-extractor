@@ -9,7 +9,6 @@ when it fits in its sectors, and at the end of the image when it does not; the d
 (position and size, in both byte orders) and the size of the volume are updated. Every other
 file stays at its sector, which matters to games that remember sector numbers.
 """
-import os
 import struct
 import sys
 
@@ -43,7 +42,7 @@ def listing(path):
         f.seek(16 * SECTOR)
         pvd = f.read(SECTOR)
         if pvd[1:6] != b'CD001':
-            raise ValueError('%s: not an ISO 9660 image' % path)
+            raise ValueError(f'{path}: not an ISO 9660 image')
         root_lba, root_size = struct.unpack_from('<I', pvd, 156 + 2)[0], struct.unpack_from('<I', pvd, 156 + 10)[0]
         return list(records(f, root_lba, root_size))
 
@@ -55,7 +54,7 @@ def replace(path, changes):
     with open(path, 'r+b') as f:
         for inner, new in changes.items():
             if inner.upper() not in table:
-                raise ValueError('not in the image: %s' % inner)
+                raise ValueError(f'not in the image: {inner}')
             name, rec, lba, size = table[inner.upper()]
             if not isinstance(new, (bytes, bytearray)):
                 with open(new, 'rb') as g:
@@ -83,12 +82,12 @@ def replace(path, changes):
 def main(argv):
     if len(argv) == 3 and argv[1] == 'list':
         for p, _off, lba, size, is_dir in listing(argv[2]):
-            print('%8d %10d  %s%s' % (lba, size, p, '/' if is_dir else ''))
+            print('{:8d} {:10d}  {}{}'.format(lba, size, p, '/' if is_dir else ''))
         return 0
     if len(argv) >= 5 and argv[1] == 'replace' and len(argv) % 2 == 1:
         changes = dict(zip(argv[3::2], argv[4::2]))
         for name, place, size in replace(argv[2], changes):
-            print('%-5s %10d  %s' % (place, size, name))
+            print(f'{place!s:<5} {size:10d}  {name}')
         return 0
     print(__doc__)
     return 2

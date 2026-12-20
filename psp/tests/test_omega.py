@@ -28,16 +28,16 @@ def load(path):
 sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 
-import fixtures  # noqa: E402
-from omega import models, names, story_dump, translate  # noqa: E402
-from omega.story import story_prep  # noqa: E402
+import fixtures
+from omega import models, names, story_dump, translate
+from omega.story import story_prep
 
 
 def script(title, lines, resources=()):
     code = b''.join(b'\x01\x01\x87\x03' + struct.pack('<I', i) + b'\x87\x01' + bytes([who]) +
                     b'\x87\x83\0\0\0\0\x8e\x0c' for i, who in lines)
-    table = ('\u25a1%s\n' % title).encode('shift_jis') + b'\0' + b''.join(r.encode() + b'\0' for r in resources)
-    return bytes(32) + code + b'\x82ACT1\0' + table + ('\u25a0%s' % title).encode('shift_jis') + b'\0' + bytes(16)
+    table = (f'\u25a1{title}\n').encode('shift_jis') + b'\0' + b''.join(r.encode() + b'\0' for r in resources)
+    return bytes(32) + code + b'\x82ACT1\0' + table + (f'\u25a0{title}').encode('shift_jis') + b'\0' + bytes(16)
 
 
 class Dump:

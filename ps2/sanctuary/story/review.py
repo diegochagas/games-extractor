@@ -12,7 +12,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import transcript  # noqa: E402
+import transcript
 
 
 def text_of(folder, stem, files):
@@ -57,11 +57,11 @@ def main(argv):
                 continue
             differ += ratio <= 0.92
             if not header:
-                print('== %s: %s' % (ch['id'], ch['title']))
+                print('== {}: {}'.format(ch['id'], ch['title']))
                 header = True
-            print('  %-24s %-14s A: %s' % (stem, ln['speaker'], a))
-            print('  %-24s %-14s B: %s' % ('', '', b))
-    print('agree: %d, differ: %d' % (same, differ))
+            print('  {!s:<24} {!s:<14} A: {}'.format(stem, ln['speaker'], a))
+            print('  {!s:<24} {!s:<14} B: {}'.format('', '', b))
+    print(f'agree: {same:d}, differ: {differ:d}')
     return 0
 
 

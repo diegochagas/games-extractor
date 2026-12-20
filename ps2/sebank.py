@@ -61,7 +61,7 @@ def samples(data):
         return []
     recs = []
     for o in range(0x60, data_off - 31, 32):
-        off, loop, vol, pitch = struct.unpack_from('<IIHH', chunk, o)
+        off, loop, _vol, pitch = struct.unpack_from('<IIHH', chunk, o)
         name = chunk[o + 16:o + 32].split(b'\0')[0].decode('shift_jis', 'replace')
         if not name:
             continue
@@ -70,7 +70,7 @@ def samples(data):
     out = []
     for i, (off, _loop, pitch, name) in enumerate(recs):
         end = recs[i + 1][0] if i + 1 < len(recs) else data_size
-        rate = int(round(20000 * 2 ** ((pitch - 0xF0D9) / 3072.0)))
+        rate = round(20000 * 2 ** ((pitch - 0xF0D9) / 3072.0))
         if not 4000 <= rate <= 96000:                 # a record without a pitch
             rate = 22050
         for usual in (8000, 11025, 16000, 18000, 20000, 22050, 24000, 25000, 30000, 32000, 44100, 48000):
@@ -90,11 +90,11 @@ def extract(path, out):
     for i, (name, rate, adpcm) in enumerate(items):
         pcm = vag_decode(adpcm)
         safe = ''.join(ch if ch not in '/\\:*?"<>|' else '_' for ch in name).replace('\ufffd', '')
-        with wave.open(os.path.join(folder, '%02d_%s.wav' % (i, safe)), 'wb') as w:
+        with wave.open(os.path.join(folder, f'{i:02d}_{safe}.wav'), 'wb') as w:
             w.setnchannels(1)
             w.setsampwidth(2)
             w.setframerate(rate)
-            w.writeframes(struct.pack('<%dh' % len(pcm), *pcm))
+            w.writeframes(struct.pack(f'<{len(pcm):d}h', *pcm))
     return len(items)
 
 
@@ -102,13 +102,13 @@ def main(argv):
     if len(argv) == 3 and argv[1] == 'list':
         with open(argv[2], 'rb') as f:
             for name, rate, adpcm in samples(f.read()):
-                print('%6d Hz %8d bytes  %s' % (rate, len(adpcm), name))
+                print(f'{rate:6d} Hz {len(adpcm):8d} bytes  {name}')
         return 0
     if len(argv) == 4 and argv[1] == 'extract':
         src, out = argv[2], argv[3]
         files = [os.path.join(src, n) for n in sorted(os.listdir(src)) if n.lower().startswith('se_') and n.lower().endswith('.bin')] if os.path.isdir(src) else [src]
         n = sum(extract(p, out) for p in files)
-        print('%d samples from %d banks -> %s' % (n, len(files), out))
+        print(f'{n:d} samples from {len(files):d} banks -> {out}')
         return 0
     print(__doc__)
     return 2

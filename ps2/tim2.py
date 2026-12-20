@@ -16,9 +16,8 @@ import os
 import struct
 import sys
 
-from PIL import Image
-
 import fjf
+from PIL import Image
 
 MAGICS = (b'TIM2', b'TIM3')
 
@@ -57,7 +56,7 @@ def clut_colours(raw, clut_type, count):
 
 def pictures(data):
     """Every picture of a TIM2 file as a PIL image."""
-    version, align, count = struct.unpack_from('<BBH', data, 4)
+    _version, align, count = struct.unpack_from('<BBH', data, 4)
     pos = 16 if align == 0 else 128
     out = []
     for _ in range(count):
@@ -93,7 +92,7 @@ def pictures(data):
             im = Image.new('RGBA', (width, height))
             im.putdata([colours[i] if i < len(colours) else (0, 0, 0, 0) for i in idx])
         else:
-            raise ValueError('image type %d' % image_type)
+            raise ValueError(f'image type {image_type:d}')
         out.append(im)
         pos += total if total else header_size + image_size + clut_size
         if align == 1:
@@ -108,14 +107,14 @@ def convert_file(data, dest_stem):
     if is_tim2(data):
         pics = pictures(data)
         for i, im in enumerate(pics):
-            path = dest_stem + ('' if len(pics) == 1 else '_%d' % i) + '.png'
+            path = dest_stem + ('' if len(pics) == 1 else f'_{i:d}') + '.png'
             os.makedirs(os.path.dirname(path), exist_ok=True)
             im.save(path)
             n += 1
     elif fjf.is_fjf(data) and fjf.inside(data):
         _flags, ents = fjf.entries(data)
         for i, (eid, off, size) in enumerate(ents):
-            n += convert_file(data[off:off + size], os.path.join(dest_stem, '%02d_%d' % (i, eid)))
+            n += convert_file(data[off:off + size], os.path.join(dest_stem, f'{i:02d}_{eid:d}'))
     return n
 
 
@@ -132,8 +131,8 @@ def main(argv):
                 try:
                     n += convert_file(data, os.path.join(out, os.path.splitext(rel)[0] if is_tim2(fjf.unwrap(data[:64]) if not fjf.is_fjf(data) else data) else rel))
                 except Exception as e:  # noqa: BLE001
-                    bad.append('%s: %s' % (rel, e))
-        print('%d pictures -> %s' % (n, out))
+                    bad.append(f'{rel}: {e}')
+        print(f'{n:d} pictures -> {out}')
         for b in bad:
             print('!! ' + b)
         return 0
@@ -143,7 +142,7 @@ def main(argv):
         pics = pictures(data)
         which = int(argv[argv.index('--picture') + 1]) if '--picture' in argv else 0
         pics[which].save(argv[3])
-        print('%d picture(s), wrote %s' % (len(pics), argv[3]))
+        print(f'{len(pics):d} picture(s), wrote {argv[3]}')
         return 0
     print(__doc__)
     return 2

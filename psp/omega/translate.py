@@ -25,31 +25,31 @@ def chunks(dump):
     out = {}
     covered = set()
     for s in story['scripts']:
-        name = 'story_%d_%s' % (s['chapter'], CHAPTERS[s['chapter']]) if s['kind'] == 'story' else 'placeholders'
+        name = 'story_{:d}_{}'.format(s['chapter'], CHAPTERS[s['chapter']]) if s['kind'] == 'story' else 'placeholders'
         rows = out.setdefault(name, [])
         if not s['lines'] and not s['unreferenced']:
             continue
-        rows.append({'key': '%s:title' % s['script'], 'speaker': 'scene', 'jp': s['title_jp']})
+        rows.append({'key': '{}:title'.format(s['script']), 'speaker': 'scene', 'jp': s['title_jp']})
         for l in s['lines']:
-            rows.append({'key': '%s:%d' % (s['script'], l['id']), 'speaker': l['speaker'], 'jp': l['jp']})
+            rows.append({'key': '{}:{:d}'.format(s['script'], l['id']), 'speaker': l['speaker'], 'jp': l['jp']})
         for l in s['unreferenced']:
-            rows.append({'key': '%s:%d' % (s['script'], l['id']), 'speaker': l.get('speaker', ''),
+            rows.append({'key': '{}:{:d}'.format(s['script'], l['id']), 'speaker': l.get('speaker', ''),
                          'jp': l['jp'], 'note': 'not called by the script'})
         covered.add(s['script'].lower())
     seen = {}
     rows = out.setdefault('system', [])
     for rel in sorted(everything):
         m = re.match(r'event/script/([^/]+)\.pac/', rel)
-        if m and m.group(1).lower() in covered and rel.lower().endswith('%s_jp.btx' % m.group(1).lower()):
+        if m and m.group(1).lower() in covered and rel.lower().endswith(f'{m.group(1).lower()}_jp.btx'):
             continue
         for r in everything[rel]:
             jp = r['jp']
             if not jp.strip() or not JAPANESE.search(jp):
                 continue
             if jp in seen:                                   # combo lists exist twice, menus repeat
-                seen[jp].append('%s#%d' % (rel, r['id']))
+                seen[jp].append('{}#{:d}'.format(rel, r['id']))
                 continue
-            key = '%s#%d' % (rel, r['id'])
+            key = '{}#{:d}'.format(rel, r['id'])
             seen[jp] = []
             target = out.setdefault('placeholders', []) if m else rows
             target.append({'key': key, 'speaker': '', 'jp': jp})
@@ -73,7 +73,7 @@ def check(dump):
     for name, rows in parts.items():
         got = done.get(name)
         if got is None:
-            print('%-20s MISSING (%d strings)' % (name, len(rows)))
+            print(f'{name!s:<20} MISSING ({len(rows):d} strings)')
             problems += len(rows)
             continue
         missing = [r['key'] for r in rows if r['key'] not in got]
@@ -83,13 +83,12 @@ def check(dump):
         tags = [r['key'] for r in rows if r['key'] in got
                 and len(re.findall(r'<c', r['jp'])) != len(re.findall(r'<c', str(got[r['key']])))]
         extra = [k for k in got if k not in {r['key'] for r in rows}]
-        print('%-20s %4d strings, %d missing, %d empty, %d with ruby markup, %d with Japanese, '
-              '%d colour tag mismatches, %d unknown keys'
-              % (name, len(rows), len(missing), len(empty), len(markup), len(japanese), len(tags), len(extra)))
+        print(f'{name!s:<20} {len(rows):4d} strings, {len(missing):d} missing, {len(empty):d} empty, {len(markup):d} with ruby markup, {len(japanese):d} with Japanese, '
+              f'{len(tags):d} colour tag mismatches, {len(extra):d} unknown keys')
         for label, keys in (('missing', missing), ('empty', empty), ('markup', markup),
                             ('japanese', japanese), ('tags', tags), ('unknown', extra)):
             if keys:
-                print('    %s: %s' % (label, ', '.join(keys[:12]) + (' ...' if len(keys) > 12 else '')))
+                print('    {}: {}'.format(label, ', '.join(keys[:12]) + (' ...' if len(keys) > 12 else '')))
         problems += len(missing) + len(empty) + len(markup) + len(japanese) + len(tags)
     return problems
 
@@ -107,7 +106,7 @@ def main(argv):
         for name, rows in parts.items():
             with open(os.path.join(folder, name + '.json'), 'w', encoding='utf-8') as f:
                 json.dump(rows, f, ensure_ascii=False, indent=1)
-            print('%-20s %4d strings, %6d characters' % (name, len(rows), sum(len(r['jp']) for r in rows)))
+            print('{!s:<20} {:4d} strings, {:6d} characters'.format(name, len(rows), sum(len(r['jp']) for r in rows)))
         return 0
     if argv[1] == 'check':
         return 1 if check(dump) else 0
@@ -125,7 +124,7 @@ def main(argv):
     path = os.path.join(dump, 'text', 'translation', 'pt-BR.json')
     with open(path, 'w', encoding='utf-8') as f:
         json.dump(merged, f, ensure_ascii=False, indent=1)
-    print('%d strings -> %s' % (len(merged), path))
+    print(f'{len(merged):d} strings -> {path}')
     return 0
 
 

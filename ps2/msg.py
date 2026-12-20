@@ -44,7 +44,7 @@ def block(data, pos):
     count = struct.unpack_from('<H', data, pos)[0]
     if count == 0 or pos + 2 + 2 * count > len(data):
         return None, pos
-    offsets = struct.unpack_from('<%dH' % count, data, pos + 2)
+    offsets = struct.unpack_from(f'<{count:d}H', data, pos + 2)
     table_end = pos + 2 + 2 * count
     out, end = [], table_end
     for off in offsets:
@@ -75,7 +75,7 @@ def read(data, slot0='pt'):
         out[languages[0]] = strings
         pos = (end + 15) & ~15
         for i, (eid, off, _size) in enumerate(ents[1:], 1):
-            lang = languages[eid] if eid < len(languages) else 'lang%d' % eid
+            lang = languages[eid] if eid < len(languages) else f'lang{eid:d}'
             strings = None
             if off >= end and off < len(data):            # offset still beyond the Portuguese block
                 strings, nxt = block(data, off)
@@ -84,7 +84,7 @@ def read(data, slot0='pt'):
             if strings is None or len(strings) == 0:
                 continue
             if lang in out:                                   # two blocks with the same id: keep both
-                lang = '%s_%d' % (lang, i)
+                lang = f'{lang}_{i:d}'
             out[lang] = strings
             pos = (nxt + 15) & ~15
     else:
@@ -105,9 +105,9 @@ def main(argv):
         for lang, strings in tables.items():
             if len(argv) > 3 and lang != argv[3]:
                 continue
-            print('== %s (%d)' % (lang, len(strings)))
+            print(f'== {lang} ({len(strings):d})')
             for i, s in enumerate(strings):
-                print('%4d  %s' % (i, s.replace('\n', '\\n')))
+                print('{:4d}  {}'.format(i, s.replace('\n', '\\n')))
         return 0
     if len(argv) == 4 and argv[1] == 'dump':
         src, out = argv[2], argv[3]
@@ -122,19 +122,19 @@ def main(argv):
             if not tables:
                 continue
             result[name] = tables
-            lines.append('== %s (%s)' % (name, ', '.join('%s %d' % (k, len(v)) for k, v in tables.items())))
+            lines.append('== {} ({})'.format(name, ', '.join(f'{k} {len(v):d}' for k, v in tables.items())))
             for i, s in enumerate(tables.get(slot0, [])):
                 for ch in KANA.findall(s):
                     kana.setdefault(ch, []).append(s[:40])
                 if s.strip():
-                    lines.append('%4d  %s' % (i, s.replace('\n', '\\n')))
+                    lines.append('{:4d}  {}'.format(i, s.replace('\n', '\\n')))
         with open(os.path.join(out, 'messages.json'), 'w', encoding='utf-8') as f:
             json.dump(result, f, ensure_ascii=False, indent=1)
         with open(os.path.join(out, 'messages.txt'), 'w', encoding='utf-8') as f:
             f.write('\n'.join(lines) + '\n')
-        print('%d tables -> %s' % (len(result), out))
+        print(f'{len(result):d} tables -> {out}')
         for ch, ex in sorted(kana.items()):
-            print('!! kana left in Portuguese text: %r x%d  e.g. %s' % (ch, len(ex), ex[:3]))
+            print(f'!! kana left in Portuguese text: {ch!r} x{len(ex):d}  e.g. {ex[:3]}')
         return 0
     print(__doc__)
     return 2

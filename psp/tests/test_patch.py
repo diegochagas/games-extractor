@@ -10,18 +10,17 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 
-import numpy as np  # noqa: E402
-from PIL import Image  # noqa: E402
-
-import btx  # noqa: E402
-import fixtures  # noqa: E402
-import fnt  # noqa: E402
-import gim  # noqa: E402
-import iso  # noqa: E402
-import pac  # noqa: E402
-import psmf  # noqa: E402
-import subtitles  # noqa: E402
-from omega import patch, pictures  # noqa: E402
+import btx
+import fixtures
+import fnt
+import gim
+import iso
+import numpy as np
+import pac
+import psmf
+import subtitles
+from omega import patch, pictures
+from PIL import Image
 
 FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
 
@@ -73,11 +72,11 @@ class FontTest(unittest.TestCase):
         self.assertEqual(len(back), 73)
         self.assertEqual([g['code'] for g in back], sorted(g['code'] for g in back))
         self.assertEqual(len(data), 16 + 73 * 64 + 2 * 8192)               # two pages of 64 glyphs
-        a = [g for g in back if g['code'] == ord('A')][0]
+        a = next(g for g in back if g['code'] == ord('A'))
         self.assertGreater(a['w'], 5)
         self.assertGreater(int(a['bitmap'].max()), 10)
         self.assertEqual(fnt.build(back), data)
-        space = [g for g in back if g['code'] == 32][0]
+        space = next(g for g in back if g['code'] == 32)
         self.assertEqual((space['w'], int(space['bitmap'].max())), (0, 0))
         self.assertGreater(fnt.advance(space), 2)
 
@@ -130,17 +129,17 @@ class MovieTest(unittest.TestCase):
             if a['kind'] == 'audio':
                 self.assertEqual(old[a['offset']:a['offset'] + 2048], out[b['offset']:b['offset'] + 2048])
         # the description of a group lists the size of its pictures
-        nav = [(q, n) for code, q, n in m.packs[0]['items'] if code == 0xBF][0]
+        nav = next((q, n) for code, q, n in m.packs[0]['items'] if code == 0xBF)
         sizes = [struct.unpack_from('>I', out, nav[0] + 24 + k * 4)[0] & 0x7FFFFF for k in range(6)]
         self.assertEqual(sizes, [6 + 4 + 700] * 6)
         # the system header of the group's pack is the original one, untouched
-        bb = [(q, n) for code, q, n in before.packs[0]['items'] if code == 0xBB][0]
+        bb = next((q, n) for code, q, n in before.packs[0]['items'] if code == 0xBB)
         self.assertEqual(out[bb[0]:bb[0] + 6 + bb[1]], old[bb[0]:bb[0] + 6 + bb[1]])
 
     def test_a_description_that_lies_about_its_size_is_refused(self):
         old = bytearray(fixtures.psmf([6, 6, 4]))
         m = psmf.Movie(bytes(old))
-        nav = [q for code, q, _n in m.packs[0]['items'] if code == 0xBF][0]
+        nav = next(q for code, q, _n in m.packs[0]['items'] if code == 0xBF)
         struct.pack_into('>H', old, nav + 22, 200)                              # 200 pictures in 50 bytes
         with self.assertRaises(ValueError):
             psmf.replace_video(bytes(old), fixtures.h264([6, 6, 4], size=700))

@@ -70,14 +70,14 @@ def render(font_path, size, chars, weight=1.0, advance_extra=0.0):
             bitmap, w, h, left, top = np.zeros((CELL, CELL), dtype=np.uint8), 0, 0, 0, 0
         else:
             if w > CELL or h > CELL:
-                raise ValueError('%r is %dx%d at size %d: it does not fit a cell' % (ch, w, h, size))
+                raise ValueError(f'{ch!r} is {w:d}x{h:d} at size {size:d}: it does not fit a cell')
             im = Image.new('L', (CELL, CELL), 0)
             ImageDraw.Draw(im).text((-box[0], -box[1]), ch, font=font, fill=255)
             a = np.asarray(im, dtype=np.float64) / 255.0
             bitmap = np.clip(np.round(np.clip(a * weight, 0, 1) * 15), 0, 15).astype(np.uint8)
             left, top = box[0], ascent - box[1]
         out.append({'code': ord(ch), 'w': w, 'h': h, 'left': left, 'top': top, 'bitmap': bitmap,
-                    'metrics': [w * 64, h * 64, left * 64, top * 64, 0, 0, top * 64, int(round(adv * 64)), 0, 0, 0]})
+                    'metrics': [w * 64, h * 64, left * 64, top * 64, 0, 0, top * 64, round(adv * 64), 0, 0, 0]})
     return out
 
 
@@ -92,7 +92,7 @@ def sheet(glyphs):
         page, cell = divmod(i, PER_PAGE)
         x = (page % 8) * PAGE + (cell % 8) * CELL
         y = (page // 8) * PAGE + (cell // 8) * CELL
-        im.paste(Image.fromarray((np.asarray(g['bitmap'], dtype=np.uint8) * 17)), (x, y))
+        im.paste(Image.fromarray(np.asarray(g['bitmap'], dtype=np.uint8) * 17), (x, y))
     return im
 
 
